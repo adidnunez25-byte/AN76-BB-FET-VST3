@@ -43,6 +43,8 @@ private:
 
     juce::Image wrinkleTex;
     juce::Image badgeImage;
+    juce::Image meterImage;
+    juce::Image toggleBaseImage;
 
     // ---- Main faceplate controls (exact BB Tubes positions) ----
     juce::Slider sensKnob;     // Left top (-12..12)
