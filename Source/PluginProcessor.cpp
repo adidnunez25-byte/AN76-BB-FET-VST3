@@ -175,7 +175,8 @@ void AN76BBFETAudioProcessor::changeProgramName (int, const juce::String&) {}
 void AN76BBFETAudioProcessor::prepareToPlay (double sampleRate, int)
 {
     currentSampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
-    envDb = -60.0f;
+    envDb  = -60.0f;
+    detEnv = 0.0f;
 
     scFilterL.reset(); scFilterR.reset();
     lowShelfL.reset(); lowShelfR.reset();
@@ -250,9 +251,9 @@ void AN76BBFETAudioProcessor::updateFilters()
         lastRev = revChoice;
         const bool isRevA = (revChoice == 0);
         auto lowC = juce::dsp::IIR::Coefficients<float>::makePeakFilter (
-            currentSampleRate, 110.0f, 0.75f, juce::Decibels::decibelsToGain (isRevA ? 3.2f : 2.8f));
+            currentSampleRate, 110.0f, 0.70f, juce::Decibels::decibelsToGain (isRevA ? 2.2f : 1.8f));
         auto highC = juce::dsp::IIR::Coefficients<float>::makeHighShelf (
-            currentSampleRate, 6500.0f, 0.707f, juce::Decibels::decibelsToGain (isRevA ? 2.6f : 2.2f));
+            currentSampleRate, 6500.0f, 0.707f, juce::Decibels::decibelsToGain (isRevA ? 2.0f : 1.6f));
         xfmrLowL.coefficients = lowC;
         xfmrLowR.coefficients = lowC;
         xfmrHighL.coefficients = highC;
@@ -317,10 +318,10 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         return;
     }
 
-    // Parametros del nucleo 1176 FET — pegada limpia y controlada (cero distorsion en voces)
-    static constexpr float kRatios[] = { 4.0f, 8.0f, 12.0f, 20.0f, 32.0f };
-    static constexpr float kThresh[] = { -16.0f, -18.0f, -20.0f, -22.0f, -26.0f };
-    static constexpr float kKnees[]  = { 4.0f, 3.2f, 2.5f, 2.0f, 6.0f };
+    // Parametros del nucleo 1176 limpio de estudio (CERO distorsion, cero buzz en voces)
+    static constexpr float kRatios[] = { 4.0f, 8.0f, 12.0f, 20.0f, 28.0f };
+    static constexpr float kThresh[] = { -16.0f, -18.0f, -20.0f, -22.0f, -25.0f };
+    static constexpr float kKnees[]  = { 6.0f, 5.0f, 4.0f, 3.0f, 6.0f };
 
     const int ri = juce::jlimit (0, 4, ratioIdx);
     const bool isAllButtons = (ri == 4);
@@ -328,27 +329,24 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     const float threshDb = kThresh[ri] - (isRevA ? 1.5f : 0.0f);
     const float kneeDb   = kKnees[ri];
 
-    // Attack: 7 = ~20 us (rapido FET), 1 = ~800 us (deja pasar el transitorio limpio)
+    // Attack: 7 = 0.3 ms (rapido y musical SIN modular la forma de onda / sin IMD), 1 = 15 ms (suave)
     const float atkNorm = (atkKnob - 1.0f) / 6.0f;
-    const float atkSec  = 0.00080f * std::pow (0.00002f / 0.00080f, atkNorm);
-    const float atkCoeff = std::exp (-1.0f / (float) (currentSampleRate * juce::jmax (0.00002f, atkSec)));
+    const float atkSec  = 0.015f * std::pow (0.0003f / 0.015f, atkNorm);
+    const float atkCoeff = std::exp (-1.0f / (float) (currentSampleRate * juce::jmax (0.0003f, atkSec)));
 
-    // Release: 7 = ~45 ms (agil, con pegada), 1 = ~1.0 s (suave)
+    // Release: 7 = 80 ms (agil y limpio sin distorsion), 1 = 1.1 s (suave)
     const float relNorm = (relKnob - 1.0f) / 6.0f;
-    const float relSec  = 1.0f * std::pow (0.045f / 1.0f, relNorm);
-    const float relCoeff = std::exp (-1.0f / (float) (currentSampleRate * juce::jmax (0.03f, relSec)));
+    const float relSec  = 1.1f * std::pow (0.08f / 1.1f, relNorm);
+    const float relCoeff = std::exp (-1.0f / (float) (currentSampleRate * juce::jmax (0.06f, relSec)));
 
-    // Gain-staging LIMPIO estilo 1176 real:
-    // INPUT empuja el DETECTOR hasta +24 dB (comprime fuerte sin saturar la voz!)
-    // OUTPUT ajusta el volumen de salida limpio (-18 dB a +18 dB, 5.0 = 0 dB)
+    // Gain-staging transparente: INPUT empuja el detector sidechain; OUTPUT regula volumen limpio
     sensSmoothed.setTargetValue (juce::Decibels::decibelsToGain (sensDb));
-    driveSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((inputKnob - 2.0f) * 3.0f));
-    outputSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((outputKnob - 5.0f) * 3.6f));
+    driveSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((inputKnob - 2.0f) * 2.5f));
+    outputSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((outputKnob - 5.0f) * 3.0f));
     mixSmoothed.setTargetValue (1.0f);
 
-    // Calidez analogica muy discreta para que las voces suenen limpias y definidas
-    const float evenAmt = (inputKnob / 10.0f) * (isRevA ? 0.18f : 0.08f);
-    const float oddAmt  = juce::jlimit (0.0f, 0.35f, (isAllButtons ? 0.22f : 0.04f) + (outputKnob / 10.0f) * (isRevA ? 0.10f : 0.05f));
+    // Suavizado previo del detector para evitar distorsion de intermodulacion en voces graves
+    const float detSmoothCoeff = std::exp (-1.0f / (float) (currentSampleRate * 0.004));
 
     float* chL = buffer.getWritePointer (0);
     float* chR = numChannels > 1 ? buffer.getWritePointer (1) : nullptr;
@@ -361,13 +359,9 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         const float sensGain   = sensSmoothed.getNextValue();
         const float scDrive    = driveSmoothed.getNextValue();
         const float outGain    = outputSmoothed.getNextValue();
-        const float mixVal     = mixSmoothed.getNextValue();
 
-        float dryL = chL[i] * sensGain;
-        float dryR = chR != nullptr ? chR[i] * sensGain : dryL;
-
-        float wetL = dryL;
-        float wetR = dryR;
+        float wetL = chL[i] * sensGain;
+        float wetR = chR != nullptr ? chR[i] * sensGain : wetL;
 
         // Tono PRE
         if (toneIsPre)
@@ -376,14 +370,16 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             wetR = highShelfR.processSample (lowShelfR.processSample (wetR));
         }
 
-        // El detector lee la señal empujada por INPUT (compresion real 1176 sin distorsionar el audio!)
+        // Detector suavizado (elimina el buzz/distorsion en voces)
         float scL = useScHpf ? scFilterL.processSample (wetL * scDrive) : (wetL * scDrive);
         float scR = useScHpf ? scFilterR.processSample (wetR * scDrive) : (wetR * scDrive);
 
-        const float peak = juce::jmax (std::abs (scL), std::abs (scR));
-        const float levelDb = peak > 1.0e-6f ? juce::Decibels::gainToDecibels (peak) : -120.0f;
+        const float rawPeak = juce::jmax (std::abs (scL), std::abs (scR));
+        detEnv = (rawPeak > detEnv) ? (rawPeak + atkCoeff * (detEnv - rawPeak))
+                                    : (rawPeak + detSmoothCoeff * (detEnv - rawPeak));
+        const float levelDb = detEnv > 1.0e-6f ? juce::Decibels::gainToDecibels (detEnv) : -120.0f;
 
-        // Curva de compresion FET firme con agarre rapido (pegada real 1176)
+        // Curva de compresion soft-knee limpia y musical
         float overDb = levelDb - threshDb;
         float targetGr = 0.0f;
         if (overDb > kneeDb * 0.5f)
@@ -396,11 +392,10 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             targetGr = (1.0f - 1.0f / ratio) * (x * x) / (2.0f * kneeDb);
         }
 
-        // Caracter All-Buttons-In (British Mode): mas bombeo pero limpio
         if (isAllButtons)
-            targetGr = juce::jmin (28.0f, targetGr * 1.18f);
+            targetGr = juce::jmin (24.0f, targetGr * 1.12f);
 
-        // Balistica Attack / Release estilo 1176
+        // Balistica Attack / Release suave sin distorsion
         const float coeff = (targetGr > envDb) ? atkCoeff : relCoeff;
         envDb = targetGr + coeff * (envDb - targetGr);
         if (envDb < 0.0f) envDb = 0.0f;
@@ -408,22 +403,16 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         const float grGain = juce::Decibels::decibelsToGain (-envDb);
         if (envDb > maxGrDb) maxGrDb = envDb;
 
-        // Compresion limpia con ligero auto-makeup proporcional para mantener la voz al frente sin clipear
-        const float compMakeup = juce::Decibels::decibelsToGain (juce::jmin (10.0f, envDb * 0.45f));
+        // Compresion 100% LIMPIA (cero waveshapers tanh apilados) + auto-makeup discreto
+        const float compMakeup = juce::Decibels::decibelsToGain (juce::jmin (6.0f, envDb * 0.30f));
         wetL *= grGain * compMakeup;
         wetR *= grGain * compMakeup;
 
-        // Color analogico sutil de transformador/FET (cero saturacion sucia)
-        wetL = softEvenSaturate (wetL, evenAmt);
-        wetR = softEvenSaturate (wetR, evenAmt);
-
-        wetL = softOddSaturate (wetL, oddAmt);
-        wetR = softOddSaturate (wetR, oddAmt);
-
+        // Transformador 100% lineal y limpio (calidez en 110 Hz + aire en 6.5 kHz, cero saturacion)
         if (useXfmr)
         {
-            wetL = softEvenSaturate (xfmrHighL.processSample (xfmrLowL.processSample (wetL)), 0.14f);
-            wetR = softEvenSaturate (xfmrHighR.processSample (xfmrLowR.processSample (wetR)), 0.14f);
+            wetL = xfmrHighL.processSample (xfmrLowL.processSample (wetL));
+            wetR = xfmrHighR.processSample (xfmrLowR.processSample (wetR));
         }
 
         wetL *= outGain;
@@ -436,17 +425,9 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             wetR = highShelfR.processSample (lowShelfR.processSample (wetR));
         }
 
-        // Limitador de seguridad transparente solo si supera -0.4 dBFS (nunca satura voces normales)
-        auto safeClip = [](float s) noexcept -> float
-        {
-            const float thresh = 0.95f;
-            if (s >  thresh) return  thresh + std::tanh ((s - thresh) * 4.0f) * (1.0f - thresh);
-            if (s < -thresh) return -thresh + std::tanh ((s + thresh) * 4.0f) * (1.0f - thresh);
-            return s;
-        };
-
-        const float finalL = safeClip (dryL * (1.0f - mixVal) + wetL * mixVal);
-        const float finalR = safeClip (dryR * (1.0f - mixVal) + wetR * mixVal);
+        // Proteccion digital transparente solo si supera 0 dBFS
+        const float finalL = juce::jlimit (-1.0f, 1.0f, wetL);
+        const float finalR = juce::jlimit (-1.0f, 1.0f, wetR);
 
         chL[i] = finalL;
         outSumSq += finalL * finalL;
