@@ -339,15 +339,17 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
         g.setOpacity (1.0f);
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
         // Recorta el borde 3D exterior para que la ventana de cristal domine el vumetro
-        auto crop = meterImage.getBounds().reduced (28, 36).withTrimmedBottom (18);
+        auto crop = meterImage.getBounds().reduced (42, 46).withTrimmedBottom (28);
         g.drawImage (meterImage, (int) bounds.getX(), (int) bounds.getY(), (int) bounds.getWidth(), (int) bounds.getHeight(), crop.getX(), crop.getY(), crop.getWidth(), crop.getHeight());
+        g.setColour (juce::Colour (0x660a0b0d));
+        g.fillRoundedRectangle (bounds, 18.0f);
     }
 
     const juce::Rectangle<float> glass (
-        bounds.getX() + bounds.getWidth()  * 0.080f,
-        bounds.getY() + bounds.getHeight() * 0.085f,
-        bounds.getWidth()  * 0.840f,
-        bounds.getHeight() * 0.680f
+        bounds.getX() + bounds.getWidth()  * 0.060f,
+        bounds.getY() + bounds.getHeight() * 0.065f,
+        bounds.getWidth()  * 0.880f,
+        bounds.getHeight() * 0.740f
     );
 
     {
@@ -483,7 +485,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     // 4. Título centrado CLA 1176 (posición exacta de BB TUBES)
     g.setColour (kOffWhite);
     g.setFont (juce::FontOptions (20.5f, juce::Font::bold));
-    g.drawText ("CLA  1176", 394, kTopBarH + 12, 256, 22, juce::Justification::centred);
+    g.drawText ("CLA  1176", 344, kTopBarH + 10, 316, 24, juce::Justification::centred);
 
     // 5. LED indicador
     const bool active = !(processor.apvts.getRawParameterValue ("bypass")->load() > 0.5f);
@@ -507,7 +509,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.drawText ("OUTPUT", outputKnob.getX() - 10, kTopBarH + 244, outputKnob.getWidth() + 20, 24, juce::Justification::centred);
 
     // 8. Vúmetro central 3D grande y saliente (exacto al close-up)
-    drawBlackMeter (g, { 394.0f, (float) kTopBarH + 48.0f, 256.0f, 192.0f });
+    drawBlackMeter (g, { 344.0f, (float) kTopBarH + 44.0f, 316.0f, 206.0f });
 
     // 9. Banco vertical RATIO exacto al close-up CLA-76 (20, 12, 8, 4, ALL)
     const int ratioIdx = (int) processor.apvts.getRawParameterValue ("ratio")->load();
