@@ -40,6 +40,8 @@ juce_add_binary_data(AN76Assets
         Resources/faceplate-wrinkle.jpg
         Resources/vu-meter.png
         Resources/toggle-base.png
+        Resources/ratio-btn-off.png
+        Resources/ratio-btn-on.png
 )
 
 juce_generate_juce_header(AN76BBFET)
