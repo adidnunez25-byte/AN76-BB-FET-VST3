@@ -38,6 +38,8 @@ juce_add_binary_data(AN76Assets
         Resources/adid-badge.png
         Resources/knob-3d.png
         Resources/faceplate-wrinkle.jpg
+        Resources/vu-meter.png
+        Resources/toggle-base.png
 )
 
 juce_generate_juce_header(AN76BBFET)
