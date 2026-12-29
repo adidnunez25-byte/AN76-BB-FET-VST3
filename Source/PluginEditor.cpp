@@ -47,24 +47,27 @@ void MagmaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
                        (r + spread * 0.35f) * 2.0f, (r + spread * 0.35f) * 2.0f);
     }
 
-    // Base perilla 3D fotorrealista limpia (v14 que le gusto, sin barra dibujada a mano)
-    if (knobImage.isValid())
-    {
-        g.setOpacity (1.0f);
-        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-        g.drawImage (knobImage,
-                     juce::Rectangle<float> (cx - r, cy - r, r * 2.0f, r * 2.0f),
-                     juce::RectanglePlacement::centred);
+    // Perilla 3D 100% NEGRO MATE SIN BRILLO (cero reflejos espejo)
+    juce::ColourGradient matteDome (juce::Colour (0xff26282e), cx - r * 0.34f, cy - r * 0.42f,
+                                    juce::Colour (0xff0b0c0f), cx + r * 0.42f, cy + r * 0.50f, true);
+    matteDome.addColour (0.58, juce::Colour (0xff17181c));
+    g.setGradientFill (matteDome);
+    g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
 
-        // Suave velo negro mate para dar un acabado satinado negro mate mas elegante
-        g.setColour (juce::Colour (0x2e08090b));
-        g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
-    }
-    else
-    {
-        g.setColour (juce::Colour (0xff101114));
-        g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
-    }
+    // Aro exterior sutil en grafito mate para definir el volumen 3D sin brillo
+    juce::ColourGradient matteRim (juce::Colour (0x554c5058), cx - r * 0.50f, cy - r * 0.70f,
+                                   juce::Colour (0x28000000), cx + r * 0.50f, cy + r * 0.70f, false);
+    g.setGradientFill (matteRim);
+    g.drawEllipse (cx - r + 0.8f, cy - r + 0.8f, (r - 0.8f) * 2.0f, (r - 0.8f) * 2.0f, 1.3f);
+
+    // Tapa interior escalonada 100% mate
+    const float innerCapR = r * 0.72f;
+    juce::ColourGradient innerCap (juce::Colour (0xff202227), cx - innerCapR * 0.30f, cy - innerCapR * 0.35f,
+                                   juce::Colour (0xff0f1013), cx + innerCapR * 0.40f, cy + innerCapR * 0.45f, true);
+    g.setGradientFill (innerCap);
+    g.fillEllipse (cx - innerCapR, cy - innerCapR, innerCapR * 2.0f, innerCapR * 2.0f);
+    g.setColour (juce::Colour (0x3c3f444e));
+    g.drawEllipse (cx - innerCapR, cy - innerCapR, innerCapR * 2.0f, innerCapR * 2.0f, 1.0f);
 
     // Pestaña 3D + línea blanca afilada sobresaliendo ligeramente del borde
     const float innerR = r * 0.80f;
@@ -567,20 +570,24 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
         const bool isActive = (ratioIdx == kRatioParamMap[i]);
         auto rb = ratioBtns[i].getBounds().toFloat().reduced (2.0f);
         const auto& btnImg = isActive ? ratioOnImage : ratioOffImage;
-        if (btnImg.isValid())
+        // Botones de RATIO 100% NEGRO MATE SIN BRILLO
+        if (isActive)
         {
-            g.setOpacity (1.0f);
-            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-            g.drawImage (btnImg, rb, juce::RectanglePlacement::stretchToFit);
-
-            // Velo suave mate para que los botones de RATIO queden en acabado mate
-            g.setColour (isActive ? juce::Colour (0x28101216) : juce::Colour (0x4a090a0d));
+            juce::ColourGradient activeMatte (juce::Colour (0xffd6d8de), rb.getCentreX(), rb.getY(),
+                                              juce::Colour (0xffb2b6be), rb.getCentreX(), rb.getBottom(), false);
+            g.setGradientFill (activeMatte);
             g.fillRoundedRectangle (rb, 2.5f);
+            g.setColour (juce::Colour (0x88686c76));
+            g.drawRoundedRectangle (rb, 2.5f, 1.0f);
         }
         else
         {
-            g.setColour (isActive ? juce::Colour (0xffe8e8ec) : juce::Colour (0xff26272b));
+            juce::ColourGradient offMatte (juce::Colour (0xff1d1f24), rb.getCentreX(), rb.getY(),
+                                           juce::Colour (0xff101114), rb.getCentreX(), rb.getBottom(), false);
+            g.setGradientFill (offMatte);
             g.fillRoundedRectangle (rb, 2.5f);
+            g.setColour (juce::Colour (0x662c2f36));
+            g.drawRoundedRectangle (rb, 2.5f, 1.0f);
         }
 
         g.setColour (isActive ? juce::Colour (0xff3b82f6) : kOffWhite);
