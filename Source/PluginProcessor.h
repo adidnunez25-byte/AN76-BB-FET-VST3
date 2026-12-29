@@ -56,7 +56,8 @@ private:
     double currentSampleRate = 44100.0;
 
     // Detector de envolvente estéreo enlazado (tipo 1176 FET)
-    float envDb = -60.0f;
+    float envDb  = -60.0f;
+    float detEnv = 0.0f;
 
     // Filtros sidechain (Bass Relief HPF)
     juce::dsp::IIR::Filter<float> scFilterL, scFilterR;
