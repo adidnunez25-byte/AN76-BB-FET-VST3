@@ -296,7 +296,7 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     const bool useScHpf    = ((int) apvts.getRawParameterValue ("bassRelief")->load() > 0);
     const bool toneIsPre   = ((int) apvts.getRawParameterValue ("tonePos")->load() == 0);
     const bool useXfmr     = apvts.getRawParameterValue ("xfmr")->load() > 0.5f;
-    const float mixTarget  = apvts.getRawParameterValue ("mix")->load() * 0.01f;
+    // (Parametro mix se conserva interno por compatibilidad, UI lo mantiene en 100%)
 
     // Medir pico/RMS de entrada
     float inSumSq = 0.0f;
@@ -315,35 +315,37 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         return;
     }
 
-    // Parametros del nucleo 1176 FET
-    static constexpr float kRatios[] = { 4.0f, 8.0f, 12.0f, 20.0f, 28.0f };
-    static constexpr float kThresh[] = { -18.0f, -20.5f, -22.5f, -24.5f, -29.0f };
-    static constexpr float kKnees[]  = { 6.0f, 5.0f, 4.0f, 3.0f, 12.0f };
+    // Parametros del nucleo 1176 FET — curva agresiva y con pegada real
+    static constexpr float kRatios[] = { 4.0f, 8.0f, 12.0f, 20.0f, 36.0f };
+    static constexpr float kThresh[] = { -20.0f, -22.0f, -24.0f, -26.0f, -32.0f };
+    static constexpr float kKnees[]  = { 3.5f, 2.8f, 2.2f, 1.8f, 6.0f };
 
     const int ri = juce::jlimit (0, 4, ratioIdx);
     const bool isAllButtons = (ri == 4);
     const float ratio    = kRatios[ri];
-    const float threshDb = kThresh[ri] - (isRevA ? 1.5f : 0.0f);
+    const float threshDb = kThresh[ri] - (isRevA ? 2.0f : 0.0f);
     const float kneeDb   = kKnees[ri];
 
-    // Attack: 7 = ~20 us, 1 = ~800 us
+    // Attack: 7 = ~20 us (ultra rapido, mordida FET), 1 = ~800 us (deja pasar pegada)
     const float atkNorm = (atkKnob - 1.0f) / 6.0f;
-    const float atkSec  = 0.00080f - atkNorm * 0.00078f;
+    const float atkSec  = 0.00080f * std::pow (0.00002f / 0.00080f, atkNorm);
     const float atkCoeff = std::exp (-1.0f / (float) (currentSampleRate * juce::jmax (0.00002f, atkSec)));
 
-    // Release: 7 = ~50 ms, 1 = ~1.1 s
+    // Release: 7 = ~40 ms (bombeo agresivo), 1 = ~950 ms (suave)
     const float relNorm = (relKnob - 1.0f) / 6.0f;
-    const float relSec  = 1.1f * std::pow (0.05f / 1.1f, relNorm);
-    const float relCoeff = std::exp (-1.0f / (float) (currentSampleRate * juce::jmax (0.03f, relSec)));
+    const float relSec  = 0.95f * std::pow (0.04f / 0.95f, relNorm);
+    const float relCoeff = std::exp (-1.0f / (float) (currentSampleRate * juce::jmax (0.025f, relSec)));
 
-    // Ganancias suavizadas
+    // Rango REAL estilo 1176: INPUT empuja hasta +36 dB al detector FET; OUTPUT compensa con fuerza
     sensSmoothed.setTargetValue (juce::Decibels::decibelsToGain (sensDb));
-    driveSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((inputKnob - 2.0f) * 2.4f));
-    outputSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((outputKnob - 5.0f) * 3.0f));
-    mixSmoothed.setTargetValue (mixTarget);
+    driveSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((inputKnob - 2.0f) * 4.5f));
+    outputSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((outputKnob - 5.0f) * 3.6f + 3.5f));
+    // Mix fijo al 100% (boton MIX eliminado de la interfaz)
+    mixSmoothed.setTargetValue (1.0f);
 
-    const float evenAmt = (inputKnob / 10.0f) * (isRevA ? 0.85f : 0.40f);
-    const float oddAmt  = juce::jlimit (0.0f, 1.0f, (isAllButtons ? 0.42f : 0.08f) + (outputKnob / 10.0f) * (isRevA ? 0.55f : 0.28f));
+    // Armonicos FET controlados para caracter analogico sin matar los transitorios
+    const float evenAmt = (inputKnob / 10.0f) * (isRevA ? 0.52f : 0.28f);
+    const float oddAmt  = juce::jlimit (0.0f, 0.85f, (isAllButtons ? 0.48f : 0.14f) + (outputKnob / 10.0f) * (isRevA ? 0.36f : 0.22f));
 
     float* chL = buffer.getWritePointer (0);
     float* chR = numChannels > 1 ? buffer.getWritePointer (1) : nullptr;
@@ -371,18 +373,18 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             wetR = highShelfR.processSample (lowShelfR.processSample (wetR));
         }
 
-        // Etapa 1 (Macro Izquierda): Drive de entrada + armonicos pares
-        wetL = softEvenSaturate (wetL * driveGain, evenAmt);
-        wetR = softEvenSaturate (wetR * driveGain, evenAmt);
+        // Drive de entrada SIN recorte previo al detector para que INPUT empuje de verdad el FET
+        const float drivenL = wetL * driveGain;
+        const float drivenR = wetR * driveGain;
 
-        // Sidechain con Bass Relief HPF
-        float scL = useScHpf ? scFilterL.processSample (wetL) : wetL;
-        float scR = useScHpf ? scFilterR.processSample (wetR) : wetR;
+        // Sidechain con Bass Relief HPF leyendo la señal REAL sin aplastar por tanh
+        float scL = useScHpf ? scFilterL.processSample (drivenL) : drivenL;
+        float scR = useScHpf ? scFilterR.processSample (drivenR) : drivenR;
 
         const float peak = juce::jmax (std::abs (scL), std::abs (scR));
         const float levelDb = peak > 1.0e-6f ? juce::Decibels::gainToDecibels (peak) : -120.0f;
 
-        // Curva de compresion soft-knee tipo FET
+        // Curva de compresion FET firme con agarre rapido (pegada real 1176)
         float overDb = levelDb - threshDb;
         float targetGr = 0.0f;
         if (overDb > kneeDb * 0.5f)
@@ -395,11 +397,11 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             targetGr = (1.0f - 1.0f / ratio) * (x * x) / (2.0f * kneeDb);
         }
 
-        // Caracter All-Buttons-In: leve bombeo/empuje adicional
+        // Caracter All-Buttons-In (British Mode): bombeo y empuje agresivo real
         if (isAllButtons)
-            targetGr = juce::jmin (26.0f, targetGr * 1.12f);
+            targetGr = juce::jmin (30.0f, targetGr * 1.25f);
 
-        // Balistica Attack / Release
+        // Balistica Attack / Release estilo 1176
         const float coeff = (targetGr > envDb) ? atkCoeff : relCoeff;
         envDb = targetGr + coeff * (envDb - targetGr);
         if (envDb < 0.0f) envDb = 0.0f;
@@ -407,10 +409,10 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         const float grGain = juce::Decibels::decibelsToGain (-envDb);
         if (envDb > maxGrDb) maxGrDb = envDb;
 
-        wetL *= grGain;
-        wetR *= grGain;
+        // Aplica la compresion primero y luego saturacion harmonica calida FET (mantiene el snap!)
+        wetL = softEvenSaturate (drivenL * grGain, evenAmt);
+        wetR = softEvenSaturate (drivenR * grGain, evenAmt);
 
-        // Etapa 2 (Macro Derecha): mordida FET (armonicos impares) + transformador + salida
         wetL = softOddSaturate (wetL, oddAmt);
         wetR = softOddSaturate (wetR, oddAmt);
 
@@ -430,9 +432,9 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             wetR = highShelfR.processSample (lowShelfR.processSample (wetR));
         }
 
-        // Mezcla paralela Dry / Wet
-        const float finalL = dryL * (1.0f - mixVal) + wetL * mixVal;
-        const float finalR = dryR * (1.0f - mixVal) + wetR * mixVal;
+        // Limitador de seguridad suave en salida para evitar clips digitales al empujar fuerte
+        const float finalL = std::tanh ((dryL * (1.0f - mixVal) + wetL * mixVal) * 0.92f) / 0.92f;
+        const float finalR = std::tanh ((dryR * (1.0f - mixVal) + wetR * mixVal) * 0.92f) / 0.92f;
 
         chL[i] = finalL;
         outSumSq += finalL * finalL;
