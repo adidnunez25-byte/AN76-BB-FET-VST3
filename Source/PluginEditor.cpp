@@ -34,57 +34,103 @@ void MagmaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const float cx = x + width * 0.5f;
     const float cy = y + height * 0.5f;
     const bool isHero = (slider.getComponentID() == "hero");
-    const float r = size * 0.5f - (isHero ? 3.0f : 2.0f);
+    const float r = size * 0.5f - (isHero ? 5.0f : 3.0f);
+    const float angle = startAngle + sliderPos * (endAngle - startAngle);
 
-    const int layers = isHero ? 4 : 3;
+    // 1. Sombra profunda bajo la perilla para que sobresalga fuerte en 3D
+    const int layers = isHero ? 5 : 4;
     for (int i = layers; i >= 1; --i)
     {
-        const float spread = (float) i * (isHero ? 2.4f : 1.6f);
-        const float yDrop  = (float) i * (isHero ? 2.2f : 1.4f);
+        const float sp = (float) i * (isHero ? 2.8f : 1.7f);
+        const float dy = (float) i * (isHero ? 2.4f : 1.5f);
         g.setColour (juce::Colours::black.withAlpha (isHero ? 0.28f : 0.30f));
-        g.fillEllipse (cx - r - spread * 0.42f, cy - r + yDrop,
-                       (r + spread * 0.42f) * 2.0f, (r + spread * 0.42f) * 2.0f);
+        g.fillEllipse (cx - r - sp * 0.38f, cy - r + dy,
+                       (r + sp * 0.38f) * 2.0f, (r + sp * 0.38f) * 2.0f);
     }
 
-    if (knobImage.isValid())
+    // 2. Base circular de baquelita negra estriada (CERO plateado)
+    juce::ColourGradient rimGrad (juce::Colour (0xff3c3e44), cx - r * 0.3f, cy - r * 0.9f,
+                                  juce::Colour (0xff070709), cx + r * 0.4f, cy + r * 0.9f, false);
+    g.setGradientFill (rimGrad);
+    g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
+
+    const float innerR = r * 0.89f;
+    juce::ColourGradient baseGrad (juce::Colour (0xff27292e), cx - innerR * 0.35f, cy - innerR * 0.55f,
+                                   juce::Colour (0xff08090b), cx + innerR * 0.45f, cy + innerR * 0.70f, true);
+    g.setGradientFill (baseGrad);
+    g.fillEllipse (cx - innerR, cy - innerR, innerR * 2.0f, innerR * 2.0f);
+
+    // Ranuras finas en el borde de la base negra
     {
-        g.setOpacity (1.0f);
-        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-        g.drawImage (knobImage,
-                     juce::Rectangle<float> (cx - r, cy - r, r * 2.0f, r * 2.0f),
-                     juce::RectanglePlacement::centred);
-    }
-    else
-    {
-        g.setColour (juce::Colour (0xff101114));
-        g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
-    }
-
-    const float innerR = r * 0.80f;
-    const float angle = startAngle + sliderPos * (endAngle - startAngle);
-    const float lineW = isHero ? 3.6f : 2.5f;
-    const float lineLen = innerR * (isHero ? 0.90f : 0.82f);
-
-    if (isHero)
-    {
-        juce::Path tab;
-        tab.addRoundedRectangle (-5.5f, -r - 5.0f, 11.0f, 15.0f, 3.0f);
-        g.setColour (juce::Colours::black.withAlpha (0.85f));
-        g.fillPath (tab, juce::AffineTransform::rotation (angle).translated (cx + 1.0f, cy + 2.0f));
-        g.setColour (juce::Colour (0xff232428));
-        g.fillPath (tab, juce::AffineTransform::rotation (angle).translated (cx, cy));
-        g.setColour (juce::Colour (0xff787b82).withAlpha (0.65f));
-        g.strokePath (tab, juce::PathStrokeType (1.0f), juce::AffineTransform::rotation (angle).translated (cx, cy));
+        juce::Graphics::ScopedSaveState ss (g);
+        juce::Path ring;
+        ring.addEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
+        g.reduceClipRegion (ring);
+        const int ticks = isHero ? 36 : 24;
+        for (int i = 0; i < ticks; ++i)
+        {
+            const float a = angle + (float) i / (float) ticks * juce::MathConstants<float>::twoPi;
+            g.setColour (juce::Colours::black.withAlpha (0.45f));
+            g.drawLine (cx + std::sin (a) * innerR, cy - std::cos (a) * innerR,
+                        cx + std::sin (a) * r,      cy - std::cos (a) * r, isHero ? 1.5f : 1.0f);
+        }
     }
 
-    juce::Path needle;
-    needle.addRoundedRectangle (-lineW * 0.5f, (isHero ? -r - 2.0f : -innerR + 2.0f), lineW, lineLen, 1.0f);
-    g.setColour (juce::Colours::black.withAlpha (0.85f));
-    g.fillPath (needle, juce::AffineTransform::rotation (angle).translated (cx + 1.2f, cy + 1.6f));
+    // Brillo curvo de estudio fijo en la base negra brillante
+    juce::ColourGradient baseSheen (juce::Colours::white.withAlpha (0.18f), cx - innerR * 0.30f, cy - innerR * 0.65f,
+                                    juce::Colours::transparentWhite, cx + innerR * 0.25f, cy + innerR * 0.10f, true);
+    g.setGradientFill (baseSheen);
+    g.fillEllipse (cx - innerR * 0.90f, cy - innerR * 0.90f, innerR * 1.35f, innerR * 1.15f);
+
+    // 3. Barra / lomo central 3D negro estilo CLA-76 (gira con el ángulo, cero tapa plateada!)
+    const auto rot = juce::AffineTransform::rotation (angle).translated (cx, cy);
+    const float barHalfBot = innerR * 0.27f;
+    const float barHalfTop = innerR * 0.15f;
+    const float barBotY    = innerR * 0.88f;
+    const float barTopY    = -r * 0.96f;
+
+    juce::Path barPath;
+    barPath.startNewSubPath (-barHalfTop, barTopY);
+    barPath.lineTo ( barHalfTop, barTopY);
+    barPath.lineTo ( barHalfBot, barBotY);
+    barPath.lineTo (-barHalfBot, barBotY);
+    barPath.closeSubPath();
+
+    // Sombra proyectada por la barra alta sobre la base circular
+    g.setColour (juce::Colours::black.withAlpha (0.78f));
+    g.fillPath (barPath, juce::AffineTransform::rotation (angle).translated (cx + (isHero ? 4.5f : 2.5f), cy + (isHero ? 6.0f : 3.2f)));
+
+    // Cuerpo esculpido de la barra negra (con bisel lateral para efecto 3D real)
+    juce::ColourGradient barGrad (juce::Colour (0xff3e4047), -barHalfBot, 0.0f,
+                                  juce::Colour (0xff0b0c0e),  barHalfBot, 0.0f, false);
+    g.setGradientFill (barGrad);
+    g.fillPath (barPath, rot);
+
+    // Cresta brillante superior biselada (exacta al reflejo del CLA-76)
+    juce::Path ridgePath;
+    ridgePath.startNewSubPath (-barHalfTop * 0.52f, barTopY + 3.0f);
+    ridgePath.lineTo ( barHalfTop * 0.52f, barTopY + 3.0f);
+    ridgePath.lineTo ( barHalfBot * 0.42f, barBotY - 5.0f);
+    ridgePath.lineTo (-barHalfBot * 0.42f, barBotY - 5.0f);
+    ridgePath.closeSubPath();
+
+    juce::ColourGradient ridgeGrad (juce::Colour (0xff4c4f57), 0.0f, barTopY,
+                                    juce::Colour (0xff121316), 0.0f, barBotY, false);
+    g.setGradientFill (ridgeGrad);
+    g.fillPath (ridgePath, rot);
+
+    // Arista de luz fina en el borde izquierdo de la barra
+    g.setColour (juce::Colours::white.withAlpha (0.28f));
+    g.strokePath (barPath, juce::PathStrokeType (isHero ? 1.2f : 0.8f), rot);
+
+    // 4. Punta indicadora blanca afilada en el extremo superior de la barra (estilo CLA-76)
+    const float pw = isHero ? 3.2f : 2.2f;
+    const float ph = isHero ? r * 0.36f : r * 0.44f;
+    juce::Path ptr;
+    ptr.addRoundedRectangle (-pw * 0.5f, barTopY + 1.5f, pw, ph, 1.0f);
     g.setColour (juce::Colour (0xfff6f6f8));
-    g.fillPath (needle, juce::AffineTransform::rotation (angle).translated (cx, cy));
+    g.fillPath (ptr, rot);
 }
-
 // ============================================================================
 // Faceplate EXACTO de Magma BB Tubes — Solo parámetros de compresor CLA 1176
 // ============================================================================
@@ -270,7 +316,7 @@ void AN76FaceplateComponent::drawDotScale (juce::Graphics& g, juce::Point<float>
             if (i % 2 == 0)
             {
                 g.setColour (kOffWhite);
-                g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+                g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
                 g.drawText (juce::String (i / 2), (int) px - 14, (int) py - 8, 28, 16, juce::Justification::centred);
             }
             else
@@ -336,14 +382,16 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
     {
         g.setOpacity (1.0f);
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-        g.drawImage (meterImage, bounds, juce::RectanglePlacement::stretchToFit);
+        // Recorta el borde 3D exterior para que la ventana de cristal domine el vumetro
+        auto crop = meterImage.getBounds().reduced (28, 36).withTrimmedBottom (18);
+        g.drawImage (meterImage, (int) bounds.getX(), (int) bounds.getY(), (int) bounds.getWidth(), (int) bounds.getHeight(), crop.getX(), crop.getY(), crop.getWidth(), crop.getHeight());
     }
 
     const juce::Rectangle<float> glass (
-        bounds.getX() + bounds.getWidth()  * 0.125f,
-        bounds.getY() + bounds.getHeight() * 0.155f,
-        bounds.getWidth()  * 0.750f,
-        bounds.getHeight() * 0.515f
+        bounds.getX() + bounds.getWidth()  * 0.080f,
+        bounds.getY() + bounds.getHeight() * 0.085f,
+        bounds.getWidth()  * 0.840f,
+        bounds.getHeight() * 0.680f
     );
 
     {
@@ -376,7 +424,7 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
 
     static constexpr const char* kMarks[] = { "0", "1", "2", "3", "5", "7", "10", "15", "20" };
     static constexpr float kAngles[] = { -0.72f, -0.54f, -0.36f, -0.18f, 0.0f, 0.16f, 0.34f, 0.53f, 0.72f };
-    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
     for (int i = 0; i < 9; ++i)
     {
         const float a = kAngles[i];
@@ -401,7 +449,7 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
     g.fillEllipse (pivotX + std::sin ( 0.60f) * decR - 2.0f, pivotY - std::cos ( 0.60f) * decR - 2.0f, 4.0f, 4.0f);
 
     g.setColour (kOffWhite.withAlpha (0.95f));
-    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
     g.drawText ("GR  (dB)", (int) glass.getX(), (int) glass.getBottom() - 26, (int) glass.getWidth(), 18, juce::Justification::centred);
 
     {
@@ -450,7 +498,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.drawHorizontalLine (kTopBarH - 1, 0.0f, (float) getWidth());
 
     g.setColour (kDimWhite);
-    g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
     g.drawText ("SIZE", scaleBox.getX() - 32, 0, 28, kTopBarH, juce::Justification::centredRight);
 
     // 2. Placa negra rugosa wrinkle-coat fotorrealista (exacta a Magma BB Tubes)
@@ -478,7 +526,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
 
     // 4. Título centrado CLA 1176 (posición exacta de BB TUBES)
     g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (16.5f, juce::Font::bold));
+    g.setFont (juce::FontOptions (20.5f, juce::Font::bold));
     g.drawText ("CLA  1176", 394, kTopBarH + 12, 256, 22, juce::Justification::centred);
 
     // 5. LED indicador
@@ -489,8 +537,8 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.fillEllipse (41.5f, (float) kTopBarH + 39.5f, 9.0f, 9.0f);
 
     // 6. Escalas limpias con círculos huecos alrededor de INPUT y OUTPUT
-    drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(),   88.0f, true);
-    drawDotScale (g, outputKnob.getBounds().getCentre().toFloat(),  88.0f, true);
+    drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(),   94.0f, true);
+    drawDotScale (g, outputKnob.getBounds().getCentre().toFloat(),   94.0f, true);
     drawDotScale (g, bassKnob.getBounds().getCentre().toFloat(),    40.0f, false);
     drawDotScale (g, mixKnob.getBounds().getCentre().toFloat(),     36.0f, false);
     drawDotScale (g, attackKnob.getBounds().getCentre().toFloat(),  40.0f, false);
@@ -510,7 +558,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     static constexpr const char* kRatioLbls[5] = { "20", "12", "8", "4", "ALL" };
     static constexpr int kRatioParamMap[5]     = { 3, 2, 1, 0, 4 };
     g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
     g.drawText ("RATIO", 864, kTopBarH + 40, 62, 16, juce::Justification::centred);
 
     g.setColour (juce::Colour (0xff060608));
@@ -533,7 +581,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
         }
 
         g.setColour (isActive ? juce::Colour (0xff3b82f6) : kOffWhite);
-        g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+        g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
         g.drawText (kRatioLbls[i], 848, ratioBtns[i].getY(), 38, ratioBtns[i].getHeight(), juce::Justification::centredRight);
     }
 
@@ -542,15 +590,15 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (10.5f, juce::Font::plain));
     g.drawText ("0",   28, kTopBarH + 174, 22, 14, juce::Justification::centredLeft);
     g.drawText ("100", 88, kTopBarH + 174, 30, 14, juce::Justification::centredRight);
-    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
     g.drawText ("SC HPF", 22, kTopBarH + 190, 100, 16, juce::Justification::centred);
 
     const bool xfmrOn = processor.apvts.getRawParameterValue ("xfmr")->load() > 0.5f;
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
     g.drawText ("Off", 10,  kTopBarH + 292, 32, 16, juce::Justification::centred);
     g.drawText ("On",  102, kTopBarH + 292, 32, 16, juce::Justification::centred);
     drawChromeToggle (g, 72.0f, (float) kTopBarH + 300.0f, xfmrOn, false);
-    g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
+    g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("TRANSFORMER", 12, kTopBarH + 332, 120, 16, juce::Justification::centred);
 
     // 11. Doble franja metálica roja horizontal a ambos lados de MIX (exacta a Magma BB Tubes)
@@ -566,7 +614,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (10.5f, juce::Font::plain));
     g.drawText ("Dry", 472, kTopBarH + 324, 28, 14, juce::Justification::centredLeft);
     g.drawText ("Wet", 544, kTopBarH + 324, 28, 14, juce::Justification::centredRight);
-    g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+    g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("MIX", 492, kTopBarH + 340, 60, 16, juce::Justification::centred);
 
     // 12. Bracket blanco redondeado TIMING (ATTACK + RELEASE grandes 3D)
@@ -577,19 +625,19 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xff18191c));
     g.fillRect (timingBox.getCentreX() - 34.0f, timingBox.getY() - 8.0f, 68.0f, 16.0f);
     g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
     g.drawText ("TIMING", (int) timingBox.getX(), (int) timingBox.getY() - 16, (int) timingBox.getWidth(), 18, juce::Justification::centred);
 
     g.setFont (juce::FontOptions (9.5f, juce::Font::plain));
     g.drawText ("Slow", 948,  kTopBarH + 140, 32, 14, juce::Justification::centredLeft);
     g.drawText ("Fast", 1002, kTopBarH + 140, 32, 14, juce::Justification::centredRight);
-    g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
+    g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("ATTACK", 942, kTopBarH + 158, 98, 14, juce::Justification::centred);
 
     g.setFont (juce::FontOptions (9.5f, juce::Font::plain));
     g.drawText ("Slow", 948,  kTopBarH + 266, 32, 14, juce::Justification::centredLeft);
     g.drawText ("Fast", 1002, kTopBarH + 266, 32, 14, juce::Justification::centredRight);
-    g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
+    g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("RELEASE", 942, kTopBarH + 284, 98, 14, juce::Justification::centred);
 
     g.setColour (kOffWhite.withAlpha (0.85f));
@@ -605,23 +653,23 @@ void AN76FaceplateComponent::resized()
     bypassBtn.setBounds (968, 6, 78,  22);
 
     // Left column: SC HPF + big chrome TRANSFORMER toggle
-    bassKnob.setBounds (36, kTopBarH + 96, 72, 72);
+    bassKnob.setBounds (35, kTopBarH + 94, 74, 74);
     xfmrHit.setBounds  (34, kTopBarH + 272, 76, 56);
 
     // Exact Magma symmetrical hero knobs (INPUT | 3D VU | OUTPUT)
-    inputKnob.setBounds  (176, kTopBarH + 82, 138, 138);
-    outputKnob.setBounds (688, kTopBarH + 82, 138, 138);
+    inputKnob.setBounds  (164, kTopBarH + 74, 152, 152);
+    outputKnob.setBounds (686, kTopBarH + 74, 152, 152);
 
     // Exact CLA-76 vertical RATIO push-button bank (20, 12, 8, 4, ALL)
     for (int i = 0; i < 5; ++i)
         ratioBtns[i].setBounds (892, kTopBarH + 62 + i * 40, 30, 38);
 
     // Bottom center MIX
-    mixKnob.setBounds (491, kTopBarH + 260, 62, 62);
+    mixKnob.setBounds (489, kTopBarH + 258, 66, 66);
 
     // Right TIMING bracket (ATTACK + RELEASE)
-    attackKnob.setBounds  (955, kTopBarH + 64, 72, 72);
-    releaseKnob.setBounds (955, kTopBarH + 190, 72, 72);
+    attackKnob.setBounds  (954, kTopBarH + 62, 74, 74);
+    releaseKnob.setBounds (954, kTopBarH + 188, 74, 74);
 }
 
 // ============================================================================
