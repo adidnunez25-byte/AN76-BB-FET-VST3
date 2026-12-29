@@ -62,14 +62,26 @@ void MagmaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
         g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
     }
 
-    // Línea indicadora blanca afilada con sombra física grabada
+    // Línea indicadora blanca afilada + pestaña 3D sobresaliendo ligeramente del borde (exacta a la referencia)
     const float innerR = r * 0.80f;
     const float angle = startAngle + sliderPos * (endAngle - startAngle);
     const float lineW = isHero ? 3.6f : 2.6f;
-    const float lineLen = innerR * (isHero ? 0.82f : 0.78f);
+    const float lineLen = innerR * (isHero ? 0.90f : 0.84f);
+
+    if (isHero)
+    {
+        juce::Path tab;
+        tab.addRoundedRectangle (-5.5f, -r - 5.0f, 11.0f, 15.0f, 3.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.85f));
+        g.fillPath (tab, juce::AffineTransform::rotation (angle).translated (cx + 1.0f, cy + 2.0f));
+        g.setColour (juce::Colour (0xff232428));
+        g.fillPath (tab, juce::AffineTransform::rotation (angle).translated (cx, cy));
+        g.setColour (juce::Colour (0xff787b82).withAlpha (0.65f));
+        g.strokePath (tab, juce::PathStrokeType (1.0f), juce::AffineTransform::rotation (angle).translated (cx, cy));
+    }
 
     juce::Path needle;
-    needle.addRoundedRectangle (-lineW * 0.5f, -innerR + 2.0f, lineW, lineLen, 1.0f);
+    needle.addRoundedRectangle (-lineW * 0.5f, (isHero ? -r - 2.0f : -innerR + 2.0f), lineW, lineLen, 1.0f);
 
     g.setColour (juce::Colours::black.withAlpha (0.85f));
     g.fillPath (needle, juce::AffineTransform::rotation (angle).translated (cx + 1.2f, cy + 1.6f));
@@ -265,15 +277,21 @@ void AN76FaceplateComponent::drawDotScale (juce::Graphics& g, juce::Point<float>
         const float px = c.x + std::sin (a) * r;
         const float py = c.y - std::cos (a) * r;
 
-        if (showNumbers && (i % 2 == 0))
+        if (showNumbers)
         {
-            g.setColour (kOffWhite);
-            g.drawEllipse (px - 2.0f, py - 2.0f, 4.0f, 4.0f, 1.2f);
-            const float nr = r + 15.0f;
-            const float nx = c.x + std::sin (a) * nr;
-            const float ny = c.y - std::cos (a) * nr;
-            g.setFont (juce::FontOptions (12.0f, juce::Font::plain));
-            g.drawText (juce::String (i / 2), (int) nx - 12, (int) ny - 8, 24, 16, juce::Justification::centred);
+            if (i % 2 == 0)
+            {
+                // Números 0..10 limpios (sin punto encima)
+                g.setColour (kOffWhite);
+                g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+                g.drawText (juce::String (i / 2), (int) px - 14, (int) py - 8, 28, 16, juce::Justification::centred);
+            }
+            else
+            {
+                // Pequeños círculos huecos blancos entre cada número (exacto a la referencia)
+                g.setColour (kOffWhite.withAlpha (0.88f));
+                g.drawEllipse (px - 2.3f, py - 2.3f, 4.6f, 4.6f, 1.3f);
+            }
         }
         else
         {
@@ -348,46 +366,94 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
         bounds.getHeight() * 0.515f
     );
 
+    // Sutil resplandor cálido interno en el borde del cristal (exacto a la referencia)
+    {
+        juce::Graphics::ScopedSaveState ss (g);
+        g.reduceClipRegion (glass.toNearestInt());
+        juce::ColourGradient warmRim (juce::Colour (0x24ffcf88), glass.getCentreX(), glass.getBottom() + 8.0f,
+                                      juce::Colours::transparentBlack, glass.getCentreX(), glass.getY(), false);
+        g.setGradientFill (warmRim);
+        g.fillRoundedRectangle (glass, 14.0f);
+    }
+
     const float pivotX = glass.getCentreX();
-    const float pivotY = glass.getBottom() + 34.0f;
-    const float arcR   = glass.getHeight() * 0.88f;
+    const float pivotY = glass.getBottom() + 42.0f;
+    const float innerR = glass.getHeight() * 0.80f;
+    const float outerR = innerR + 6.0f;
+    const float tickR  = outerR + 10.0f;
 
-    juce::Path wArc, rArc;
-    wArc.addCentredArc (pivotX, pivotY, arcR, arcR, 0.0f, -0.74f, 0.18f, true);
-    rArc.addCentredArc (pivotX, pivotY, arcR, arcR, 0.0f, 0.18f, 0.74f, true);
+    // Doble arco hueco: blanco (0–7 dB GR) y rojo (10–20 dB GR)
+    auto drawDoubleArc = [&](float aStart, float aEnd, juce::Colour col)
+    {
+        juce::Path bar;
+        bar.addCentredArc (pivotX, pivotY, outerR, outerR, 0.0f, aStart, aEnd, true);
+        bar.addCentredArc (pivotX, pivotY, innerR, innerR, 0.0f, aEnd, aStart, false);
+        bar.closeSubPath();
+        g.setColour (col);
+        g.strokePath (bar, juce::PathStrokeType (1.5f));
+    };
 
-    g.setColour (kOffWhite.withAlpha (0.95f));
-    g.strokePath (wArc, juce::PathStrokeType (2.0f));
-    g.setColour (kMeterRed);
-    g.strokePath (rArc, juce::PathStrokeType (3.0f));
+    drawDoubleArc (-0.70f, 0.18f, kOffWhite.withAlpha (0.94f));
+    drawDoubleArc ( 0.22f, 0.70f, kMeterRed);
 
+    // Marcas radiales y números de reducción de ganancia (GR dB)
     static constexpr const char* kMarks[] = { "0", "1", "2", "3", "5", "7", "10", "15", "20" };
-    static constexpr float kAngles[] = { -0.70f, -0.52f, -0.35f, -0.18f, 0.0f, 0.18f, 0.36f, 0.54f, 0.70f };
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    static constexpr float kAngles[] = { -0.70f, -0.52f, -0.35f, -0.18f, 0.0f, 0.18f, 0.28f, 0.49f, 0.70f };
+    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
     for (int i = 0; i < 9; ++i)
     {
-        const float tx = pivotX + std::sin (kAngles[i]) * (arcR + 14.0f);
-        const float ty = pivotY - std::cos (kAngles[i]) * (arcR + 14.0f);
-        g.setColour (i >= 6 ? kMeterRed : kOffWhite);
+        const float a = kAngles[i];
+        const float sx = pivotX + std::sin (a) * outerR;
+        const float sy = pivotY - std::cos (a) * outerR;
+        const float ex = pivotX + std::sin (a) * tickR;
+        const float ey = pivotY - std::cos (a) * tickR;
+        const bool isRed = (i >= 6);
+
+        g.setColour (isRed ? kMeterRed : kOffWhite.withAlpha (0.92f));
+        g.drawLine (sx, sy, ex, ey, 1.8f);
+
+        const float tx = pivotX + std::sin (a) * (tickR + 11.0f);
+        const float ty = pivotY - std::cos (a) * (tickR + 11.0f);
         g.drawText (kMarks[i], (int) tx - 14, (int) ty - 7, 28, 14, juce::Justification::centred);
     }
 
-    g.setColour (kOffWhite.withAlpha (0.92f));
-    g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
-    g.drawText ("GR  (dB)", (int) glass.getX(), (int) glass.getBottom() - 26, (int) glass.getWidth(), 18, juce::Justification::centred);
+    // Arcos decorativos laterales con puntito final (exacto a la referencia)
+    const float decR = innerR - 20.0f;
+    juce::Path decL, decRPath;
+    decL.addCentredArc (pivotX, pivotY, decR, decR, 0.0f, -0.56f, -0.27f, true);
+    decRPath.addCentredArc (pivotX, pivotY, decR, decR, 0.0f, 0.27f, 0.56f, true);
+    g.setColour (kOffWhite.withAlpha (0.75f));
+    g.strokePath (decL, juce::PathStrokeType (1.2f));
+    g.strokePath (decRPath, juce::PathStrokeType (1.2f));
+    g.fillEllipse (pivotX + std::sin (-0.56f) * decR - 2.0f, pivotY - std::cos (-0.56f) * decR - 2.0f, 4.0f, 4.0f);
+    g.fillEllipse (pivotX + std::sin ( 0.56f) * decR - 2.0f, pivotY - std::cos ( 0.56f) * decR - 2.0f, 4.0f, 4.0f);
 
-    // Aguja fina roja animada detrás del cristal curvo
+    g.setColour (kOffWhite.withAlpha (0.95f));
+    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+    g.drawText ("GR  (dB)", (int) glass.getX(), (int) glass.getBottom() - 32, (int) glass.getWidth(), 18, juce::Justification::centred);
+
+    // Aguja bicolor vintage: base roja carmesí + punta blanca brillante (exacta a la referencia)
     {
         juce::Graphics::ScopedSaveState ss (g);
         g.reduceClipRegion (glass.toNearestInt());
         const float rad = juce::degreesToRadians (currentNeedleDeg);
-        const float len = arcR + 18.0f;
-        const float tx = pivotX + std::sin (rad) * len;
-        const float ty = pivotY - std::cos (rad) * len;
+        const float lenTotal = tickR + 2.0f;
+        const float splitLen = outerR - 4.0f;
+
+        const float sx = pivotX + std::sin (rad) * 10.0f;
+        const float sy = pivotY - std::cos (rad) * 10.0f;
+        const float mx = pivotX + std::sin (rad) * splitLen;
+        const float my = pivotY - std::cos (rad) * splitLen;
+        const float tx = pivotX + std::sin (rad) * lenTotal;
+        const float ty = pivotY - std::cos (rad) * lenTotal;
+
         g.setColour (juce::Colours::black.withAlpha (0.60f));
-        g.drawLine (pivotX + 1.6f, pivotY + 1.6f, tx + 1.6f, ty + 1.6f, 2.5f);
-        g.setColour (kMeterRed);
-        g.drawLine (pivotX, pivotY, tx, ty, 2.2f);
+        g.drawLine (sx + 1.5f, sy + 1.5f, tx + 1.5f, ty + 1.5f, 2.8f);
+
+        g.setColour (juce::Colour (0xffb91c1c));
+        g.drawLine (sx, sy, mx, my, 2.2f);
+        g.setColour (juce::Colour (0xffffffff));
+        g.drawLine (mx, my, tx, ty, 2.6f);
     }
 }
 
