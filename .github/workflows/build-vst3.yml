@@ -1,0 +1,55 @@
+name: Compilar AN-76 BB FET VST3
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-windows-vst3:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compilar VST3 y Standalone
+        run: cmake --build build --config Release --target AN76BBFET_VST3 AN76BBFET_Standalone --parallel
+
+      - name: Empaquetar VST3 descargable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Recurse "build/AN76BBFET_artefacts/Release/VST3/AN-76 BB FET.vst3" dist/
+          Copy-Item "build/AN76BBFET_artefacts/Release/Standalone/AN-76 BB FET.exe" dist/
+          Compress-Archive -Path dist/* -DestinationPath AN-76-BB-FET-Windows-VST3.zip -Force
+
+      - name: Subir artefacto descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: AN-76-BB-FET-Windows-VST3
+          path: AN-76-BB-FET-Windows-VST3.zip
+
+  build-macos-vst3:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Compilar VST3
+        run: cmake --build build --config Release --target AN76BBFET_VST3 --parallel
+
+      - name: Empaquetar VST3 macOS
+        run: |
+          mkdir -p dist
+          cp -R "build/AN76BBFET_artefacts/Release/VST3/AN-76 BB FET.vst3" dist/
+          zip -r AN-76-BB-FET-macOS-VST3.zip dist/
+
+      - name: Subir artefacto descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: AN-76-BB-FET-macOS-VST3
+          path: AN-76-BB-FET-macOS-VST3.zip
