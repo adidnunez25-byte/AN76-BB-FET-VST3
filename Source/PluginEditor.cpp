@@ -574,9 +574,9 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
         g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
         g.drawText (txt, r, juce::Justification::centred);
     };
-    drawReadout ({ inputKnob.getCentreX() - 32, 340, 64, 22 },
+    drawReadout ({ inputKnob.getBounds().getCentreX() - 32, 340, 64, 22 },
                  juce::String (processor.apvts.getRawParameterValue ("input")->load(), 1));
-    drawReadout ({ outputKnob.getCentreX() - 32, 340, 64, 22 },
+    drawReadout ({ outputKnob.getBounds().getCentreX() - 32, 340, 64, 22 },
                  juce::String (processor.apvts.getRawParameterValue ("output")->load(), 1));
 
     // Medidor VU central
