@@ -4,16 +4,15 @@
 
 namespace
 {
-    const juce::Colour kExactRed   { 0xffff0000 }; // Rojo exacto para el logo ADID
-    const juce::Colour kStripeRed  { 0xffc81e24 }; // Rojo sangre de las franjas inferiores
-    const juce::Colour kMeterRed   { 0xffe02424 }; // Zona roja del medidor (70-100)
-    const juce::Colour kOffWhite   { 0xffe6e6e8 }; // Tipografia blanca serigrafiada
+    const juce::Colour kStripeRed  { 0xffc81e24 };
+    const juce::Colour kMeterRed   { 0xffe02424 };
+    const juce::Colour kOffWhite   { 0xffececef };
     const juce::Colour kDimWhite   { 0xff9a9da3 };
     const int kTopBarH = 34;
 }
 
 // ============================================================================
-// LookAndFeel: Perillas negras piano-gloss con reflejo curvo superior
+// LookAndFeel: Perillas 3D piano-black fotorrealistas con relieve pronunciado
 // ============================================================================
 MagmaLookAndFeel::MagmaLookAndFeel()
 {
@@ -36,19 +35,20 @@ void MagmaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const float cy = y + height * 0.5f;
     const bool isHero = (slider.getComponentID() == "hero");
     const bool isTiny = (slider.getComponentID() == "tiny");
-    const float r = size * 0.5f - (isHero ? 4.0f : (isTiny ? 1.0f : 2.5f));
+    const float r = size * 0.5f - (isHero ? 3.0f : (isTiny ? 1.0f : 2.0f));
 
-    // Sombra realista proyectada sobre la placa rugosa
-    const float shadowOff = isHero ? 8.0f : (isTiny ? 2.0f : 4.5f);
-    for (int i = 3; i >= 1; --i)
+    // Sombra profunda en capas para que la perilla sobresalga en 3D sobre la placa rugosa
+    const int layers = isHero ? 5 : 3;
+    for (int i = layers; i >= 1; --i)
     {
-        const float expand = (float) i * (isHero ? 3.5f : 1.8f);
-        g.setColour (juce::Colours::black.withAlpha (0.28f));
-        g.fillEllipse (cx - r - expand * 0.5f, cy - r + shadowOff * (0.4f + i * 0.25f),
-                       (r + expand * 0.5f) * 2.0f, (r + expand * 0.5f) * 2.0f);
+        const float spread = (float) i * (isHero ? 3.8f : 1.9f);
+        const float yDrop  = (float) i * (isHero ? 2.8f : 1.2f);
+        g.setColour (juce::Colours::black.withAlpha (isHero ? 0.28f : 0.30f));
+        g.fillEllipse (cx - r - spread * 0.45f, cy - r + yDrop,
+                       (r + spread * 0.45f) * 2.0f, (r + spread * 0.45f) * 2.0f);
     }
 
-    // Perilla 3D fotorrealista piano-black (reflejo fijo mientras gira la aguja blanca)
+    // Perilla 3D piano-black real (reflejo de estudio fijo mientras gira la aguja blanca)
     if (knobImage.isValid())
     {
         g.setOpacity (1.0f);
@@ -59,43 +59,47 @@ void MagmaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     }
     else
     {
-        g.setColour (juce::Colour (0xff121316));
+        g.setColour (juce::Colour (0xff101114));
         g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
     }
 
-    // Línea indicadora blanca afilada con micro-sombra grabada
+    // Línea indicadora blanca afilada con sombra física grabada
     const float innerR = r * 0.80f;
     const float angle = startAngle + sliderPos * (endAngle - startAngle);
-    const float lineW = isHero ? 3.2f : (isTiny ? 1.6f : 2.2f);
-    const float lineLen = innerR * (isHero ? 0.80f : 0.78f);
+    const float lineW = isHero ? 3.5f : (isTiny ? 1.6f : 2.2f);
+    const float lineLen = innerR * (isHero ? 0.82f : 0.78f);
 
     juce::Path needle;
     needle.addRoundedRectangle (-lineW * 0.5f, -innerR + 2.0f, lineW, lineLen, 1.0f);
 
-    g.setColour (juce::Colours::black.withAlpha (0.75f));
-    g.fillPath (needle, juce::AffineTransform::rotation (angle).translated (cx + 1.0f, cy + 1.4f));
+    g.setColour (juce::Colours::black.withAlpha (0.82f));
+    g.fillPath (needle, juce::AffineTransform::rotation (angle).translated (cx + 1.2f, cy + 1.6f));
 
-    g.setColour (juce::Colour (0xfff4f4f6));
+    g.setColour (juce::Colour (0xfff6f6f8));
     g.fillPath (needle, juce::AffineTransform::rotation (angle).translated (cx, cy));
 }
 
 // ============================================================================
-// Faceplate principal fiel a la captura de Waves Magma BB Tubes
+// Faceplate fotorrealista ADID 1176 (Estética exacta de hardware real)
 // ============================================================================
 AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, MagmaLookAndFeel& l)
     : processor (p), laf (l)
 {
     setLookAndFeel (&laf);
 
-    // Cargar assets fotorrealistas reales embebidos en BinaryData
+    // Cargar los 5 assets fotorrealistas reales embebidos en BinaryData
     wrinkleTex = juce::ImageCache::getFromMemory (BinaryData::faceplatewrinkle_jpg,
                                                   BinaryData::faceplatewrinkle_jpgSize);
     badgeImage = juce::ImageCache::getFromMemory (BinaryData::adidbadge_png,
                                                   BinaryData::adidbadge_pngSize);
+    meterImage = juce::ImageCache::getFromMemory (BinaryData::vumeter_png,
+                                                  BinaryData::vumeter_pngSize);
+    toggleBaseImage = juce::ImageCache::getFromMemory (BinaryData::togglebase_png,
+                                                       BinaryData::togglebase_pngSize);
     laf.setKnobImage (juce::ImageCache::getFromMemory (BinaryData::knob3d_png,
                                                        BinaryData::knob3d_pngSize));
 
-    // Hero Knobs (exactamente en la posición de BEAUTY y BEAST)
+    // Perillas HERO grandes (INPUT y OUTPUT reales de un compresor 1176)
     styleKnob (inputKnob, "hero", 5.0);
     styleKnob (beastKnob, "hero", 5.0);
 
@@ -117,7 +121,7 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
         }
     };
 
-    // Hitboxes invisibles para los interruptores cromados dibujados en paint()
+    // Hitboxes invisibles para los switches cromados fotorrealistas
     xfmrHit.setAlpha (0.0f);
     xfmrHit.setClickingTogglesState (true);
     xfmrHit.onClick = [this] { repaint(); };
@@ -132,23 +136,16 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
     };
     addAndMakeVisible (typeHit);
 
-    // Centro inferior (OUT) y columna derecha (LOW/HIGH/MIX)
-    styleKnob (outKnob,  "small", 0.0);
-    outKnob.setRange (-18.0, 18.0, 0.25);
-    outKnob.setValue (0.0, juce::dontSendNotification);
-    outKnob.onValueChange = [this]
-    {
-        // Mapea -18..+18 dB a sens/makeup o output
-        const float mapped = juce::jlimit (0.0f, 10.0f, (float) ((outKnob.getValue() + 18.0) / 3.6));
-        if (auto* param = processor.apvts.getParameter ("output"))
-            param->setValueNotifyingHost (param->convertTo0to1 (mapped));
-    };
+    // Centro inferior (MIX paralelo Dry/Wet)
+    styleKnob (outKnob, "small", 100.0);
+    outKnob.setRange (0.0, 100.0, 1.0);
 
-    styleKnob (lowKnob,  "small", 0.0);
-    styleKnob (highKnob, "small", 0.0);
-    styleKnob (mixKnob,  "small", 100.0);
+    // Columna derecha (TIMING: ATTACK + RELEASE, abajo: TONE High Shelf)
+    styleKnob (attackKnob,  "small", 4.0);
+    styleKnob (releaseKnob, "small", 5.0);
+    styleKnob (highKnob,    "small", 0.0);
 
-    // Top bar compacta (controles extra del 1176 sin ensuciar el faceplate)
+    // Barra superior delgada (RATIO 1176 + LOW + PRE/POST + PRESETS + SIZE + BYPASS)
     static constexpr const char* kRatios[] = { "4:1", "8:1", "12:1", "20:1", "ALL" };
     for (int i = 0; i < 5; ++i)
     {
@@ -162,8 +159,7 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
         addAndMakeVisible (ratioBtns[i]);
     }
 
-    styleKnob (attackKnob,  "tiny", 4.0);
-    styleKnob (releaseKnob, "tiny", 5.0);
+    styleKnob (lowKnob, "tiny", 0.0);
 
     tonePosBtn.onClick = [this]
     {
@@ -186,8 +182,6 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
         processor.applyPreset (presetBox.getSelectedId() - 1);
         const int brIdx = (int) processor.apvts.getRawParameterValue ("bassRelief")->load();
         bassKnob.setValue (brIdx * 33.0, juce::dontSendNotification);
-        const float outV = processor.apvts.getRawParameterValue ("output")->load();
-        outKnob.setValue (outV * 3.6 - 18.0, juce::dontSendNotification);
         updateRadioVisuals();
         repaint();
     };
@@ -210,7 +204,7 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
     bypassBtn.onClick = [this] { updateRadioVisuals(); repaint(); };
     addAndMakeVisible (bypassBtn);
 
-    // Attachments principales
+    // Attachments APVTS reales
     inputAtt   = std::make_unique<SliderAttachment> (processor.apvts, "input", inputKnob);
     outputAtt  = std::make_unique<SliderAttachment> (processor.apvts, "output", beastKnob);
     sensAtt    = std::make_unique<SliderAttachment> (processor.apvts, "sens", sensKnob);
@@ -218,7 +212,7 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
     releaseAtt = std::make_unique<SliderAttachment> (processor.apvts, "release", releaseKnob);
     lowAtt     = std::make_unique<SliderAttachment> (processor.apvts, "low", lowKnob);
     highAtt    = std::make_unique<SliderAttachment> (processor.apvts, "high", highKnob);
-    mixAtt     = std::make_unique<SliderAttachment> (processor.apvts, "mix", mixKnob);
+    mixAtt     = std::make_unique<SliderAttachment> (processor.apvts, "mix", outKnob);
     xfmrAtt    = std::make_unique<ButtonAttachment> (processor.apvts, "xfmr", xfmrHit);
     bypassAtt  = std::make_unique<ButtonAttachment> (processor.apvts, "bypass", bypassBtn);
 
@@ -230,28 +224,7 @@ AN76FaceplateComponent::~AN76FaceplateComponent()
     setLookAndFeel (nullptr);
 }
 
-void AN76FaceplateComponent::generateWrinkleTexture (int w, int h)
-{
-    wrinkleTex = juce::Image (juce::Image::RGB, w, h, true);
-    juce::Image::BitmapData bd (wrinkleTex, juce::Image::BitmapData::writeOnly);
-    juce::Random rng (761176);
-
-    for (int y = 0; y < h; ++y)
-    {
-        // Sutil iluminación cenital sobre la placa negra rugosa
-        const float vLight = 1.0f - (float) y / (float) h;
-        const int base = 18 + (int) (vLight * 18.0f);
-        for (int x = 0; x < w; ++x)
-        {
-            const int grain = rng.nextInt (19) - 9;
-            const int ridge = ((x * 13 + y * 29) % 17 == 0) ? 4 : 0;
-            const int v = juce::jlimit (6, 56, base + grain + ridge);
-            bd.setPixelColour (x, y, juce::Colour::fromRGB ((juce::uint8) v,
-                                                             (juce::uint8) v,
-                                                             (juce::uint8) (v + 1)));
-        }
-    }
-}
+void AN76FaceplateComponent::generateWrinkleTexture (int, int) {}
 
 void AN76FaceplateComponent::styleKnob (juce::Slider& s, const juce::String& id, double defVal)
 {
@@ -270,19 +243,19 @@ void AN76FaceplateComponent::updateRadioVisuals()
         const bool on = (i == ratioIdx);
         const bool isAll = (i == 4);
         ratioBtns[i].setColour (juce::TextButton::buttonColourId,
-            on ? (isAll ? kStripeRed : juce::Colour (0xffd4d4d8)) : juce::Colour (0xff1a1b1e));
+            on ? (isAll ? kStripeRed : juce::Colour (0xffd8d8dc)) : juce::Colour (0xff191a1d));
         ratioBtns[i].setColour (juce::TextButton::textColourOffId,
             on ? (isAll ? juce::Colours::white : juce::Colours::black) : kDimWhite);
     }
 
     const bool toneIsPre = ((int) processor.apvts.getRawParameterValue ("tonePos")->load() == 0);
     tonePosBtn.setButtonText (toneIsPre ? "TONE: PRE" : "TONE: POST");
-    tonePosBtn.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff1a1b1e));
+    tonePosBtn.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff191a1d));
     tonePosBtn.setColour (juce::TextButton::textColourOffId, toneIsPre ? kOffWhite : kDimWhite);
 
     const bool bypassed = processor.apvts.getRawParameterValue ("bypass")->load() > 0.5f;
     bypassBtn.setButtonText (bypassed ? "BYPASS" : "ACTIVE");
-    bypassBtn.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff1f5132));
+    bypassBtn.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff1c4d2e));
     bypassBtn.setColour (juce::TextButton::textColourOffId, juce::Colour (0xff4ade80));
     bypassBtn.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3a1d1f));
     bypassBtn.setColour (juce::TextButton::textColourOnId, juce::Colour (0xfffca5a5));
@@ -294,9 +267,9 @@ void AN76FaceplateComponent::updateMeters()
     const float gr = bypassed ? 0.0f : processor.gainRedDb.load();
     displayedGrDb = gr;
 
-    // 0 -> -44 deg (izquierda), 100 -> +44 deg (derecha)
-    const float norm = juce::jlimit (0.0f, 1.0f, gr / 18.0f);
-    const float targetDeg = -44.0f + norm * 88.0f;
+    // 0 dB -> izquierda (-42 deg), 20 dB GR -> derecha (+42 deg)
+    const float norm = juce::jlimit (0.0f, 1.0f, gr / 20.0f);
+    const float targetDeg = -42.0f + norm * 84.0f;
     currentNeedleDeg += (targetDeg - currentNeedleDeg) * ((targetDeg > currentNeedleDeg) ? 0.30f : 0.14f);
     repaint();
 }
@@ -321,7 +294,7 @@ void AN76FaceplateComponent::drawDotScale (juce::Graphics& g, juce::Point<float>
             const float nr = r + 15.0f;
             const float nx = c.x + std::sin (a) * nr;
             const float ny = c.y - std::cos (a) * nr;
-            g.setFont (juce::FontOptions (12.5f, juce::Font::plain));
+            g.setFont (juce::FontOptions (12.0f, juce::Font::plain));
             g.drawText (juce::String (i / 2), (int) nx - 12, (int) ny - 8, 24, 16, juce::Justification::centred);
         }
         else
@@ -334,125 +307,116 @@ void AN76FaceplateComponent::drawDotScale (juce::Graphics& g, juce::Point<float>
 
 void AN76FaceplateComponent::drawChromeToggle (juce::Graphics& g, float cx, float cy, bool isOn, bool vertical) const
 {
-    // Tuerca hexagonal cromada
-    g.setColour (juce::Colour (0xff070708));
-    g.fillEllipse (cx - 12.0f, cy - 12.0f, 24.0f, 24.0f);
-    juce::ColourGradient nut (juce::Colour (0xffc4c6cc), cx - 6.0f, cy - 8.0f,
-                              juce::Colour (0xff3c3e42), cx + 6.0f, cy + 8.0f, false);
-    g.setGradientFill (nut);
-    g.fillEllipse (cx - 9.5f, cy - 9.5f, 19.0f, 19.0f);
-    g.setColour (juce::Colour (0xff1c1d20));
-    g.fillEllipse (cx - 5.5f, cy - 5.5f, 11.0f, 11.0f);
+    // Sombra bajo la tuerca hexagonal cromada
+    g.setColour (juce::Colours::black.withAlpha (0.70f));
+    g.fillEllipse (cx - 17.0f, cy - 14.0f, 34.0f, 34.0f);
 
-    // Palanca cromada
-    const float dx = vertical ? 0.0f : (isOn ? 11.0f : -11.0f);
-    const float dy = vertical ? (isOn ? -11.0f : 11.0f) : 0.0f;
+    // Base SPDT cromada real fotorrealista
+    if (toggleBaseImage.isValid())
+    {
+        g.setOpacity (1.0f);
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (toggleBaseImage,
+                     juce::Rectangle<float> (cx - 16.0f, cy - 16.0f, 32.0f, 32.0f),
+                     juce::RectanglePlacement::centred);
+    }
+
+    // Palanca cromada 3D metálica con sombra y brillo especular
+    const float dx = vertical ? 0.0f : (isOn ? 14.0f : -14.0f);
+    const float dy = vertical ? (isOn ? -14.0f : 14.0f) : 0.0f;
 
     g.setColour (juce::Colours::black.withAlpha (0.65f));
-    g.drawLine (cx, cy + 2.0f, cx + dx, cy + dy + 2.0f, 6.0f);
+    g.drawLine (cx + 1.0f, cy + 3.0f, cx + dx + 1.5f, cy + dy + 3.5f, 7.0f);
 
-    juce::ColourGradient shaft (juce::Colour (0xfff2f2f5), cx - 2.0f, cy - 2.0f,
-                                juce::Colour (0xff5c5f66), cx + dx, cy + dy, false);
+    juce::ColourGradient shaft (juce::Colour (0xfff6f6fa), cx - 1.5f, cy - 2.0f,
+                                juce::Colour (0xff4c4f56), cx + dx + 2.0f, cy + dy + 2.0f, false);
     g.setGradientFill (shaft);
-    g.drawLine (cx, cy, cx + dx, cy + dy, 5.2f);
-    g.setColour (juce::Colour (0xffe8e8ec));
-    g.fillEllipse (cx + dx - 3.6f, cy + dy - 3.6f, 7.2f, 7.2f);
+    g.drawLine (cx, cy, cx + dx, cy + dy, 5.6f);
+
+    juce::ColourGradient tip (juce::Colour (0xffffffff), cx + dx - 2.0f, cy + dy - 2.5f,
+                              juce::Colour (0xff7a7d85), cx + dx + 2.0f, cy + dy + 2.5f, true);
+    g.setGradientFill (tip);
+    g.fillEllipse (cx + dx - 4.4f, cy + dy - 4.4f, 8.8f, 8.8f);
 }
 
 void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<float> bounds) const
 {
-    // Marco exterior metálico oscuro tipo BB Tubes
-    g.setColour (juce::Colours::black.withAlpha (0.75f));
-    g.fillRoundedRectangle (bounds.translated (0.0f, 5.0f), 14.0f);
+    // Sombra 3D profunda para que el vúmetro "salga para afuera" de la placa rugosa
+    for (int i = 5; i >= 1; --i)
+    {
+        const float exp = (float) i * 4.0f;
+        const float yOff = (float) i * 3.0f;
+        g.setColour (juce::Colours::black.withAlpha (0.26f));
+        g.fillRoundedRectangle (bounds.expanded (exp * 0.45f, exp * 0.35f).translated (0.0f, yOff), 22.0f);
+    }
 
-    juce::ColourGradient housing (juce::Colour (0xff27292e), bounds.getCentreX(), bounds.getY(),
-                                  juce::Colour (0xff0b0c0e), bounds.getCentreX(), bounds.getBottom(), false);
-    g.setGradientFill (housing);
-    g.fillRoundedRectangle (bounds, 12.0f);
-    g.setColour (juce::Colour (0xff42454c));
-    g.drawRoundedRectangle (bounds, 12.0f, 1.8f);
+    // Marco metálico 3D real fotorrealista (vu-meter.png)
+    if (meterImage.isValid())
+    {
+        g.setOpacity (1.0f);
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (meterImage, bounds, juce::RectanglePlacement::stretchToFit);
+    }
 
-    // Cristal negro curvo con bisel cromado
-    auto glass = bounds.reduced (14.0f, 12.0f).withTrimmedBottom (38.0f);
-    g.setColour (juce::Colour (0xff040405));
-    g.fillRoundedRectangle (glass, 22.0f);
+    // Ventana de cristal negro interna alineada al bisel cromado real de vu-meter.png
+    const juce::Rectangle<float> glass (
+        bounds.getX() + bounds.getWidth()  * 0.145f,
+        bounds.getY() + bounds.getHeight() * 0.135f,
+        bounds.getWidth()  * 0.710f,
+        bounds.getHeight() * 0.445f
+    );
 
-    juce::ColourGradient bezel (juce::Colour (0xffd8d4c8), glass.getCentreX(), glass.getY(),
-                                juce::Colour (0xff4c4842), glass.getCentreX(), glass.getBottom(), false);
-    g.setGradientFill (bezel);
-    g.drawRoundedRectangle (glass, 22.0f, 2.5f);
-
-    // Reflejo de vidrio sutil en la parte superior
-    juce::ColourGradient glint (juce::Colours::white.withAlpha (0.14f), glass.getCentreX(), glass.getY(),
-                                juce::Colours::transparentWhite, glass.getCentreX(), glass.getY() + 36.0f, false);
-    g.setGradientFill (glint);
-    g.fillRoundedRectangle (glass.reduced (4.0f, 3.0f).withHeight (34.0f), 18.0f);
-
-    // Escala blanca (0..60) + roja (70..100)
     const float pivotX = glass.getCentreX();
-    const float pivotY = glass.getBottom() + 20.0f;
-    const float arcR   = glass.getHeight() * 0.90f;
+    const float pivotY = glass.getBottom() + 26.0f;
+    const float arcR   = glass.getHeight() * 0.86f;
 
     juce::Path wArc, rArc;
-    wArc.addCentredArc (pivotX, pivotY, arcR, arcR, 0.0f, -0.78f, 0.19f, true);
-    rArc.addCentredArc (pivotX, pivotY, arcR, arcR, 0.0f, 0.19f, 0.78f, true);
+    wArc.addCentredArc (pivotX, pivotY, arcR, arcR, 0.0f, -0.74f, 0.18f, true);
+    rArc.addCentredArc (pivotX, pivotY, arcR, arcR, 0.0f, 0.18f, 0.74f, true);
 
-    g.setColour (kOffWhite);
+    g.setColour (kOffWhite.withAlpha (0.94f));
     g.strokePath (wArc, juce::PathStrokeType (1.8f));
     g.setColour (kMeterRed);
     g.strokePath (rArc, juce::PathStrokeType (2.6f));
 
-    // Escala numérica
-    g.setFont (juce::FontOptions (10.5f, juce::Font::plain));
-    for (int i = 0; i <= 10; ++i)
+    // Escala real de reducción de ganancia (GR dB)
+    static constexpr const char* kMarks[] = { "0", "1", "2", "3", "5", "7", "10", "15", "20" };
+    static constexpr float kAngles[] = { -0.70f, -0.52f, -0.35f, -0.18f, 0.0f, 0.18f, 0.36f, 0.54f, 0.70f };
+    g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+    for (int i = 0; i < 9; ++i)
     {
-        const float t = (float) i / 10.0f;
-        const float a = -0.74f + t * 1.48f;
-        const float tx = pivotX + std::sin (a) * (arcR + 13.0f);
-        const float ty = pivotY - std::cos (a) * (arcR + 13.0f);
-        g.setColour (i >= 7 ? kMeterRed : kOffWhite);
-        g.drawText (juce::String (i * 10), (int) tx - 14, (int) ty - 7, 28, 14, juce::Justification::centred);
+        const float tx = pivotX + std::sin (kAngles[i]) * (arcR + 13.0f);
+        const float ty = pivotY - std::cos (kAngles[i]) * (arcR + 13.0f);
+        g.setColour (i >= 6 ? kMeterRed : kOffWhite);
+        g.drawText (kMarks[i], (int) tx - 14, (int) ty - 7, 28, 14, juce::Justification::centred);
     }
 
-    g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (11.0f, juce::Font::plain));
-    g.drawText ("COMPRESSION", (int) glass.getX(), (int) glass.getBottom() - 36, (int) glass.getWidth(), 18, juce::Justification::centred);
+    g.setColour (kOffWhite.withAlpha (0.90f));
+    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+    g.drawText ("GR  (dB)", (int) glass.getX(), (int) glass.getBottom() - 24, (int) glass.getWidth(), 16, juce::Justification::centred);
 
-    // Aguja fina roja/blanca
+    // Aguja fina roja/blanca animada detrás del cristal
     {
         juce::Graphics::ScopedSaveState ss (g);
-        g.reduceClipRegion (glass.reduced (2.0f).toNearestInt());
+        g.reduceClipRegion (glass.toNearestInt());
         const float rad = juce::degreesToRadians (currentNeedleDeg);
-        const float len = arcR + 14.0f;
+        const float len = arcR + 16.0f;
+        const float tx = pivotX + std::sin (rad) * len;
+        const float ty = pivotY - std::cos (rad) * len;
+        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.drawLine (pivotX + 1.5f, pivotY + 1.5f, tx + 1.5f, ty + 1.5f, 2.2f);
         g.setColour (kMeterRed);
-        g.drawLine (pivotX, pivotY, pivotX + std::sin (rad) * len, pivotY - std::cos (rad) * len, 2.0f);
+        g.drawLine (pivotX, pivotY, tx, ty, 2.0f);
     }
-
-    // Tornillo central inferior + alas metálicas horizontales (exacto a BB Tubes)
-    const float scY = bounds.getBottom() - 23.0f;
-    g.setColour (juce::Colour (0xff3c3f46));
-    for (int i = -1; i <= 1; ++i)
-    {
-        g.drawLine (bounds.getX() + 18.0f, scY + i * 5.0f, bounds.getCentreX() - 20.0f, scY + i * 5.0f, 1.4f);
-        g.drawLine (bounds.getCentreX() + 20.0f, scY + i * 5.0f, bounds.getRight() - 18.0f, scY + i * 5.0f, 1.4f);
-    }
-    g.setColour (juce::Colour (0xff121316));
-    g.fillEllipse (bounds.getCentreX() - 13.0f, scY - 13.0f, 26.0f, 26.0f);
-    juce::ColourGradient sg (juce::Colour (0xff787b82), bounds.getCentreX() - 5.0f, scY - 6.0f,
-                             juce::Colour (0xff1e2024), bounds.getCentreX() + 6.0f, scY + 6.0f, true);
-    g.setGradientFill (sg);
-    g.fillEllipse (bounds.getCentreX() - 10.0f, scY - 10.0f, 20.0f, 20.0f);
-    g.setColour (juce::Colour (0xff0a0a0c));
-    g.drawLine (bounds.getCentreX() - 6.0f, scY - 5.0f, bounds.getCentreX() + 6.0f, scY + 5.0f, 2.4f);
 }
 
 void AN76FaceplateComponent::drawLogoExactRed (juce::Graphics& g, juce::Rectangle<float> bounds) const
 {
     if (badgeImage.isValid())
     {
-        // Sombra suave debajo de la plaquita metálica roja para efecto 3D real
-        g.setColour (juce::Colours::black.withAlpha (0.55f));
-        g.fillRoundedRectangle (bounds.reduced (4.0f, 8.0f).translated (0.0f, 4.0f), 10.0f);
+        // Sombra realista debajo de la plaquita metálica roja
+        g.setColour (juce::Colours::black.withAlpha (0.62f));
+        g.fillRoundedRectangle (bounds.reduced (3.0f, 6.0f).translated (0.0f, 4.5f), 10.0f);
 
         g.setOpacity (1.0f);
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
@@ -465,20 +429,19 @@ void AN76FaceplateComponent::drawLogoExactRed (juce::Graphics& g, juce::Rectangl
 
 void AN76FaceplateComponent::paint (juce::Graphics& g)
 {
-    // 1. Barra superior delgada tipo utilidad (fuera de la placa vintage)
-    g.setColour (juce::Colour (0xff0d0e10));
+    // 1. Barra superior ultra delgada (controles rápidos + zoom 100%-200%)
+    g.setColour (juce::Colour (0xff0c0d0f));
     g.fillRect (0, 0, getWidth(), kTopBarH);
-    g.setColour (juce::Colour (0xff2c2e33));
+    g.setColour (juce::Colour (0xff2b2d32));
     g.drawHorizontalLine (kTopBarH - 1, 0.0f, (float) getWidth());
 
     g.setColour (kDimWhite);
     g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
     g.drawText ("RATIO", 12, 0, 42, kTopBarH, juce::Justification::centredLeft);
-    g.drawText ("ATK", 268, 0, 26, kTopBarH, juce::Justification::centredRight);
-    g.drawText ("REL", 336, 0, 26, kTopBarH, juce::Justification::centredRight);
+    g.drawText ("LOW", 268, 0, 28, kTopBarH, juce::Justification::centredRight);
     g.drawText ("SIZE", scaleBox.getX() - 32, 0, 28, kTopBarH, juce::Justification::centredRight);
 
-    // 2. Placa negra rugosa wrinkle-coat fotorrealista (exacta a la captura de BB Tubes)
+    // 2. Placa negra rugosa wrinkle-coat fotorrealista real
     juce::Rectangle<float> plate { 0.0f, (float) kTopBarH, (float) getWidth(), (float) (getHeight() - kTopBarH) };
     if (wrinkleTex.isValid())
     {
@@ -490,121 +453,127 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
         g.fillRect (plate);
     }
 
-    // Marco metálico blanco/plateado redondeado exterior
-    g.setColour (juce::Colour (0xffd8d8dc).withAlpha (0.75f));
+    // Viñeta sutil para dar profundidad física a la placa metálica
+    juce::ColourGradient topSheen (juce::Colours::white.withAlpha (0.06f), plate.getCentreX(), plate.getY(),
+                                   juce::Colours::transparentWhite, plate.getCentreX(), plate.getY() + 70.0f, false);
+    g.setGradientFill (topSheen);
+    g.fillRect (plate.withHeight (70.0f));
+
+    // Marco exterior metálico plateado redondeado
+    g.setColour (juce::Colour (0xffd8d8dc).withAlpha (0.78f));
     g.drawRoundedRectangle (plate.reduced (4.0f), 14.0f, 2.2f);
 
-    // 3. Plaquita metálica roja hexagonal con el logo ADID blanco puro (posición exacta de MAGMA)
-    drawLogoExactRed (g, { 98.0f, (float) kTopBarH + 16.0f, 118.0f, 56.0f });
+    // 3. Plaquita metálica roja hexagonal con el logo ADID blanco puro
+    drawLogoExactRed (g, { 94.0f, (float) kTopBarH + 14.0f, 122.0f, 58.0f });
 
-    // 4. Título centrado superior (donde dice "BB TUBES")
+    // 4. Título del compresor centrado (cero BB Tubes)
     g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (15.5f, juce::Font::plain));
-    g.drawText ("AN-76  FET", 410, kTopBarH + 18, 240, 22, juce::Justification::centred);
+    g.setFont (juce::FontOptions (15.5f, juce::Font::bold));
+    g.drawText ("ADID  1176", 410, kTopBarH + 16, 240, 22, juce::Justification::centred);
 
     // 5. LED indicador superior izquierdo
     const bool active = !(processor.apvts.getRawParameterValue ("bypass")->load() > 0.5f);
     g.setColour (juce::Colour (0xff050506));
     g.fillEllipse (58.0f, (float) kTopBarH + 22.0f, 16.0f, 16.0f);
-    g.setColour (active ? kExactRed : juce::Colour (0xff3a1010));
+    g.setColour (active ? juce::Colour (0xffff1a1a) : juce::Colour (0xff3a1010));
     g.fillEllipse (61.5f, (float) kTopBarH + 25.5f, 9.0f, 9.0f);
 
-    // 6. Escalas de puntos blancas alrededor de las dos perillas HERO
-    drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(), 84.0f, true);
-    drawDotScale (g, beastKnob.getBounds().getCentre().toFloat(), 84.0f, true);
+    // 6. Escalas blancas alrededor de las perillas HERO grandes (más grandes = más presencia)
+    drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(), 92.0f, true);
+    drawDotScale (g, beastKnob.getBounds().getCentre().toFloat(), 92.0f, true);
 
-    // Escalas de puntos pequeñas
-    drawDotScale (g, sensKnob.getBounds().getCentre().toFloat(), 32.0f, false);
-    drawDotScale (g, bassKnob.getBounds().getCentre().toFloat(), 32.0f, false);
-    drawDotScale (g, outKnob.getBounds().getCentre().toFloat(),  36.0f, false);
-    drawDotScale (g, lowKnob.getBounds().getCentre().toFloat(),  32.0f, false);
-    drawDotScale (g, highKnob.getBounds().getCentre().toFloat(), 32.0f, false);
-    drawDotScale (g, mixKnob.getBounds().getCentre().toFloat(),  32.0f, false);
+    drawDotScale (g, sensKnob.getBounds().getCentre().toFloat(),    32.0f, false);
+    drawDotScale (g, bassKnob.getBounds().getCentre().toFloat(),    32.0f, false);
+    drawDotScale (g, outKnob.getBounds().getCentre().toFloat(),     36.0f, false);
+    drawDotScale (g, attackKnob.getBounds().getCentre().toFloat(),  32.0f, false);
+    drawDotScale (g, releaseKnob.getBounds().getCentre().toFloat(), 32.0f, false);
+    drawDotScale (g, highKnob.getBounds().getCentre().toFloat(),    32.0f, false);
 
-    // 7. Etiquetas de las dos perillas Hero
+    // 7. Etiquetas reales de COMPRESOR bajo las dos perillas HERO
     g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (21.0f, juce::Font::plain));
-    g.drawText ("BEAUTY", inputKnob.getX() - 10, kTopBarH + 236, inputKnob.getWidth() + 20, 26, juce::Justification::centred);
-    g.drawText ("BEAST",  beastKnob.getX() - 10, kTopBarH + 236, beastKnob.getWidth() + 20, 26, juce::Justification::centred);
+    g.setFont (juce::FontOptions (21.0f, juce::Font::bold));
+    g.drawText ("INPUT",  inputKnob.getX() - 10, kTopBarH + 246, inputKnob.getWidth() + 20, 26, juce::Justification::centred);
+    g.drawText ("OUTPUT", beastKnob.getX() - 10, kTopBarH + 246, beastKnob.getWidth() + 20, 26, juce::Justification::centred);
 
-    // 8. Medidor central negro estilo BB Tubes
-    drawBlackMeter (g, { 406.0f, (float) kTopBarH + 62.0f, 248.0f, 178.0f });
+    // 8. Vúmetro central 3D fotorrealista que sobresale de la placa
+    drawBlackMeter (g, { 400.0f, (float) kTopBarH + 54.0f, 260.0f, 188.0f });
 
-    // 9. Interruptor cromado Type A / Type B (entre medidor y Beast)
+    // 9. Switch cromado real vertical REV A / REV D
     const bool isRevA = ((int) processor.apvts.getRawParameterValue ("rev")->load() == 0);
     g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (11.5f, juce::Font::plain));
-    g.drawText ("Type A", 854, kTopBarH + 108, 60, 16, juce::Justification::centred);
-    g.drawText ("Type B", 854, kTopBarH + 178, 60, 16, juce::Justification::centred);
-    drawChromeToggle (g, 884.0f, (float) kTopBarH + 150.0f, isRevA, true);
+    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    g.drawText ("REV A", 854, kTopBarH + 106, 62, 16, juce::Justification::centred);
+    g.drawText ("REV D", 854, kTopBarH + 180, 62, 16, juce::Justification::centred);
+    drawChromeToggle (g, 885.0f, (float) kTopBarH + 150.0f, isRevA, true);
 
-    // 10. Etiquetas columna izquierda
+    // 10. Columna izquierda
     g.setColour (kOffWhite);
     g.setFont (juce::FontOptions (10.5f, juce::Font::plain));
-    g.drawText ("-12", 28, kTopBarH + 92, 26, 14, juce::Justification::centredLeft);
+    g.drawText ("-12", 26, kTopBarH + 92, 26, 14, juce::Justification::centredLeft);
     g.drawText ("12",  80, kTopBarH + 92, 26, 14, juce::Justification::centredRight);
     g.drawText ("SENSITIVITY", 16, kTopBarH + 108, 100, 14, juce::Justification::centred);
 
     g.drawText ("0",   28, kTopBarH + 188, 22, 14, juce::Justification::centredLeft);
     g.drawText ("100", 80, kTopBarH + 188, 28, 14, juce::Justification::centredRight);
-    g.drawText ("BASS RELIEF", 16, kTopBarH + 206, 100, 14, juce::Justification::centred);
+    g.drawText ("SC HPF", 16, kTopBarH + 206, 100, 14, juce::Justification::centred);
 
-    // Interruptor cromado TRANSFORMER
     const bool xfmrOn = processor.apvts.getRawParameterValue ("xfmr")->load() > 0.5f;
-    g.drawText ("Off", 18, kTopBarH + 294, 28, 16, juce::Justification::centred);
-    g.drawText ("On",  86, kTopBarH + 294, 28, 16, juce::Justification::centred);
+    g.drawText ("Off", 12, kTopBarH + 294, 28, 16, juce::Justification::centred);
+    g.drawText ("On",  92, kTopBarH + 294, 28, 16, juce::Justification::centred);
     drawChromeToggle (g, 66.0f, (float) kTopBarH + 302.0f, xfmrOn, false);
-    g.setFont (juce::FontOptions (11.5f, juce::Font::plain));
-    g.drawText ("TRANSFORMER", 14, kTopBarH + 324, 104, 16, juce::Justification::centred);
+    g.setFont (juce::FontOptions (11.0f, juce::Font::plain));
+    g.drawText ("TRANSFORMER", 12, kTopBarH + 328, 108, 16, juce::Justification::centred);
 
-    // 11. Franjas rojas horizontales icónicas a ambos lados de OUT
-    const float stripeY = (float) kTopBarH + 302.0f;
+    // 11. Franjas metálicas rojas horizontales icónicas a ambos lados de MIX
+    const float stripeY = (float) kTopBarH + 304.0f;
     g.setColour (kStripeRed);
-    g.fillRect (130.0f, stripeY - 3.0f, 344.0f, 4.5f);
+    g.fillRect (132.0f, stripeY - 3.0f, 342.0f, 4.5f);
     g.fillRect (586.0f, stripeY - 3.0f, 340.0f, 4.5f);
-    g.setColour (juce::Colour (0xff7c8088).withAlpha (0.5f));
-    g.fillRect (130.0f, stripeY + 5.0f, 344.0f, 1.5f);
+    g.setColour (juce::Colour (0xff8a8e96).withAlpha (0.55f));
+    g.fillRect (132.0f, stripeY + 5.0f, 342.0f, 1.5f);
     g.fillRect (586.0f, stripeY + 5.0f, 340.0f, 1.5f);
 
-    // Etiqueta OUT
     g.setColour (kOffWhite);
     g.setFont (juce::FontOptions (10.5f, juce::Font::plain));
-    g.drawText ("-18", 482, kTopBarH + 326, 28, 14, juce::Justification::centredLeft);
-    g.drawText ("18",  552, kTopBarH + 326, 26, 14, juce::Justification::centredRight);
-    g.setFont (juce::FontOptions (13.0f, juce::Font::plain));
-    g.drawText ("OUT", 500, kTopBarH + 340, 60, 16, juce::Justification::centred);
+    g.drawText ("Dry", 482, kTopBarH + 328, 28, 14, juce::Justification::centredLeft);
+    g.drawText ("Wet", 550, kTopBarH + 328, 28, 14, juce::Justification::centredRight);
+    g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+    g.drawText ("MIX", 500, kTopBarH + 342, 60, 16, juce::Justification::centred);
 
-    // 12. Bracket blanco redondeado TONE (columna derecha)
-    juce::Rectangle<float> toneBox { 948.0f, (float) kTopBarH + 40.0f, 92.0f, 196.0f };
-    g.setColour (kOffWhite.withAlpha (0.78f));
-    g.drawRoundedRectangle (toneBox, 10.0f, 1.4f);
+    // 12. Bracket blanco redondeado TIMING (ATTACK + RELEASE reales de compresor)
+    juce::Rectangle<float> timingBox { 948.0f, (float) kTopBarH + 40.0f, 92.0f, 196.0f };
+    g.setColour (kOffWhite.withAlpha (0.80f));
+    g.drawRoundedRectangle (timingBox, 10.0f, 1.4f);
 
-    // Tapar parte superior para la palabra TONE
-    g.setColour (juce::Colour (0xff1c1d20));
-    g.fillRect (toneBox.getCentreX() - 26.0f, toneBox.getY() - 8.0f, 52.0f, 16.0f);
+    g.setColour (juce::Colour (0xff18191c));
+    g.fillRect (timingBox.getCentreX() - 32.0f, timingBox.getY() - 8.0f, 64.0f, 16.0f);
     g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (13.5f, juce::Font::plain));
-    g.drawText ("TONE", (int) toneBox.getX(), (int) toneBox.getY() - 16, (int) toneBox.getWidth(), 18, juce::Justification::centred);
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    g.drawText ("TIMING", (int) timingBox.getX(), (int) timingBox.getY() - 16, (int) timingBox.getWidth(), 18, juce::Justification::centred);
 
+    g.setFont (juce::FontOptions (9.5f, juce::Font::plain));
+    g.drawText ("Slow", 954, kTopBarH + 100, 30, 14, juce::Justification::centredLeft);
+    g.drawText ("Fast", 1004, kTopBarH + 100, 30, 14, juce::Justification::centredRight);
+    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+    g.drawText ("ATTACK", 950, kTopBarH + 118, 88, 14, juce::Justification::centred);
+
+    g.setFont (juce::FontOptions (9.5f, juce::Font::plain));
+    g.drawText ("Slow", 954, kTopBarH + 194, 30, 14, juce::Justification::centredLeft);
+    g.drawText ("Fast", 1004, kTopBarH + 194, 30, 14, juce::Justification::centredRight);
+    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+    g.drawText ("RELEASE", 950, kTopBarH + 212, 88, 14, juce::Justification::centred);
+
+    // TONE (High Shelf) abajo a la derecha
     g.setFont (juce::FontOptions (10.5f, juce::Font::plain));
-    g.drawText ("-6",  958, kTopBarH + 100, 22, 14, juce::Justification::centredLeft);
-    g.drawText ("+6",  1008, kTopBarH + 100, 24, 14, juce::Justification::centredRight);
-    g.drawText ("LOW", 950, kTopBarH + 118, 88, 14, juce::Justification::centred);
+    g.drawText ("-6", 956, kTopBarH + 326, 22, 14, juce::Justification::centredLeft);
+    g.drawText ("+6", 1010, kTopBarH + 326, 22, 14, juce::Justification::centredRight);
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    g.drawText ("TONE", 950, kTopBarH + 342, 88, 16, juce::Justification::centred);
 
-    g.drawText ("-6",   958, kTopBarH + 194, 22, 14, juce::Justification::centredLeft);
-    g.drawText ("+6",   1008, kTopBarH + 194, 24, 14, juce::Justification::centredRight);
-    g.drawText ("HIGH", 950, kTopBarH + 212, 88, 14, juce::Justification::centred);
-
-    // MIX (Dry/Wet)
-    g.drawText ("Dry", 952, kTopBarH + 324, 28, 14, juce::Justification::centredLeft);
-    g.drawText ("Wet", 1008, kTopBarH + 324, 28, 14, juce::Justification::centredRight);
-    g.setFont (juce::FontOptions (12.0f, juce::Font::plain));
-    g.drawText ("MIX", 950, kTopBarH + 340, 88, 16, juce::Justification::centred);
-
-    // Firma discreta (en la misma esquina que "By Waves Audio LTD.")
+    // Firma discreta
     g.setColour (kOffWhite.withAlpha (0.85f));
     g.setFont (juce::FontOptions (11.5f, juce::Font::plain));
-    g.drawText ("By Adid Nunez.", 760, kTopBarH + 316, 166, 16, juce::Justification::centredRight);
+    g.drawText ("By Adid Nunez.", 760, kTopBarH + 318, 166, 16, juce::Justification::centredRight);
 }
 
 void AN76FaceplateComponent::resized()
@@ -613,32 +582,31 @@ void AN76FaceplateComponent::resized()
     for (int i = 0; i < 5; ++i)
         ratioBtns[i].setBounds (56 + i * 41, 6, 38, 22);
 
-    attackKnob.setBounds  (296, 3, 28, 28);
-    releaseKnob.setBounds (364, 3, 28, 28);
-    tonePosBtn.setBounds  (412, 6, 86, 22);
-    presetBox.setBounds   (520, 6, 180, 22);
+    lowKnob.setBounds     (300, 3, 28, 28);
+    tonePosBtn.setBounds  (346, 6, 86, 22);
+    presetBox.setBounds   (454, 6, 184, 22);
     scaleBox.setBounds    (886, 6, 72, 22);
     bypassBtn.setBounds   (968, 6, 78, 22);
 
     // Columna izquierda
     sensKnob.setBounds (38, kTopBarH + 40, 56, 56);
     bassKnob.setBounds (38, kTopBarH + 136, 56, 56);
-    xfmrHit.setBounds  (36, kTopBarH + 282, 60, 40);
+    xfmrHit.setBounds  (32, kTopBarH + 280, 68, 44);
 
-    // Perillas Hero
-    inputKnob.setBounds (214, kTopBarH + 74, 150, 150);
-    beastKnob.setBounds (694, kTopBarH + 74, 150, 150);
+    // Perillas HERO 3D más grandes (168x168)
+    inputKnob.setBounds (200, kTopBarH + 64, 168, 168);
+    beastKnob.setBounds (676, kTopBarH + 64, 168, 168);
 
-    // Switch cromado Type A / Type B
-    typeHit.setBounds (858, kTopBarH + 124, 52, 52);
+    // Switch cromado vertical REV A / REV D
+    typeHit.setBounds (858, kTopBarH + 124, 54, 54);
 
-    // OUT inferior central
+    // MIX inferior central
     outKnob.setBounds (498, kTopBarH + 266, 64, 64);
 
-    // Columna derecha (TONE + MIX)
-    lowKnob.setBounds  (966, kTopBarH + 48, 56, 56);
-    highKnob.setBounds (966, kTopBarH + 142, 56, 56);
-    mixKnob.setBounds  (966, kTopBarH + 268, 56, 56);
+    // Columna derecha (TIMING: ATTACK + RELEASE, TONE abajo)
+    attackKnob.setBounds  (966, kTopBarH + 48, 56, 56);
+    releaseKnob.setBounds (966, kTopBarH + 142, 56, 56);
+    highKnob.setBounds    (966, kTopBarH + 268, 56, 56);
 }
 
 // ============================================================================
