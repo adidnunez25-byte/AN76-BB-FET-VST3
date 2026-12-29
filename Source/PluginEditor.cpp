@@ -546,11 +546,11 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     // 7. Etiquetas de las dos perillas HERO
     g.setColour (kOffWhite);
     g.setFont (juce::FontOptions (21.0f, juce::Font::bold));
-    g.drawText ("INPUT",  inputKnob.getBounds().getCentreX() - 75,  kTopBarH + 234, 150, 24, juce::Justification::centred);
-    g.drawText ("OUTPUT", outputKnob.getBounds().getCentreX() - 75, kTopBarH + 234, 150, 24, juce::Justification::centred);
+    g.drawText ("INPUT",  inputKnob.getBounds().getCentreX() - 75,  kTopBarH + 224, 150, 24, juce::Justification::centred);
+    g.drawText ("OUTPUT", outputKnob.getBounds().getCentreX() - 75, kTopBarH + 224, 150, 24, juce::Justification::centred);
 
-    // 8. Vúmetro central arqueado 3D en NEGRO MATE sin encaje ni esquinas cuadradas
-    drawBlackMeter (g, { 344.0f, (float) kTopBarH + 44.0f, 316.0f, 206.0f });
+    // 8. Vúmetro central arqueado 3D sumergido negro metálico — llena todo el centro sin hueco
+    drawBlackMeter (g, { 326.0f, (float) kTopBarH + 12.0f, 350.0f, 238.0f });
 
     // 9. Banco vertical RATIO exacto al close-up CLA-76 (20, 12, 8, 4, ALL)
     const int ratioIdx = (int) processor.apvts.getRawParameterValue ("ratio")->load();
@@ -572,6 +572,10 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
             g.setOpacity (1.0f);
             g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
             g.drawImage (btnImg, rb, juce::RectanglePlacement::stretchToFit);
+
+            // Velo suave mate para que los botones de RATIO queden en acabado mate
+            g.setColour (isActive ? juce::Colour (0x28101216) : juce::Colour (0x4a090a0d));
+            g.fillRoundedRectangle (rb, 2.5f);
         }
         else
         {
@@ -677,9 +681,9 @@ void AN76FaceplateComponent::resized()
     bassKnob.setBounds (35, kTopBarH + 94, 74, 74);
     xfmrHit.setBounds  (34, kTopBarH + 272, 76, 56);
 
-    // Perillas principales INPUT y OUTPUT reducidas un 30% (140 -> 98) manteniendo el mismo centro
-    inputKnob.setBounds  (191, kTopBarH + 101, 98, 98);
-    outputKnob.setBounds (713, kTopBarH + 101, 98, 98);
+    // Perillas principales INPUT y OUTPUT reducidas un 30% (98x98) centradas junto al vúmetro ampliado
+    inputKnob.setBounds  (186, kTopBarH + 92, 98, 98);
+    outputKnob.setBounds (718, kTopBarH + 92, 98, 98);
 
     // Exact CLA-76 vertical RATIO push-button bank (20, 12, 8, 4, ALL)
     for (int i = 0; i < 5; ++i)
