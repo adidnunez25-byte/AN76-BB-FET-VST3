@@ -35,6 +35,9 @@ juce_add_plugin(AN76BBFET
 juce_add_binary_data(AN76Assets
     SOURCES
         Resources/adid-logo.png
+        Resources/adid-badge.png
+        Resources/knob-3d.png
+        Resources/faceplate-wrinkle.jpg
 )
 
 juce_generate_juce_header(AN76BBFET)
