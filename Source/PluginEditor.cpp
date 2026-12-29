@@ -34,102 +34,58 @@ void MagmaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const float cx = x + width * 0.5f;
     const float cy = y + height * 0.5f;
     const bool isHero = (slider.getComponentID() == "hero");
-    const float r = size * 0.5f - (isHero ? 5.0f : 3.0f);
-    const float angle = startAngle + sliderPos * (endAngle - startAngle);
+    const float r = size * 0.5f - (isHero ? 3.0f : 2.0f);
 
-    // 1. Sombra profunda bajo la perilla para que sobresalga fuerte en 3D
-    const int layers = isHero ? 5 : 4;
+    // Sombra suave 3D realista bajo la perilla
+    const int layers = isHero ? 4 : 3;
     for (int i = layers; i >= 1; --i)
     {
-        const float sp = (float) i * (isHero ? 2.8f : 1.7f);
-        const float dy = (float) i * (isHero ? 2.4f : 1.5f);
-        g.setColour (juce::Colours::black.withAlpha (isHero ? 0.28f : 0.30f));
-        g.fillEllipse (cx - r - sp * 0.38f, cy - r + dy,
-                       (r + sp * 0.38f) * 2.0f, (r + sp * 0.38f) * 2.0f);
+        const float spread = (float) i * (isHero ? 2.4f : 1.6f);
+        const float yDrop  = (float) i * (isHero ? 2.2f : 1.4f);
+        g.setColour (juce::Colours::black.withAlpha (isHero ? 0.24f : 0.26f));
+        g.fillEllipse (cx - r - spread * 0.35f, cy - r + yDrop,
+                       (r + spread * 0.35f) * 2.0f, (r + spread * 0.35f) * 2.0f);
     }
 
-    // 2. Base circular de baquelita negra estriada (CERO plateado)
-    juce::ColourGradient rimGrad (juce::Colour (0xff3c3e44), cx - r * 0.3f, cy - r * 0.9f,
-                                  juce::Colour (0xff070709), cx + r * 0.4f, cy + r * 0.9f, false);
-    g.setGradientFill (rimGrad);
-    g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
-
-    const float innerR = r * 0.89f;
-    juce::ColourGradient baseGrad (juce::Colour (0xff27292e), cx - innerR * 0.35f, cy - innerR * 0.55f,
-                                   juce::Colour (0xff08090b), cx + innerR * 0.45f, cy + innerR * 0.70f, true);
-    g.setGradientFill (baseGrad);
-    g.fillEllipse (cx - innerR, cy - innerR, innerR * 2.0f, innerR * 2.0f);
-
-    // Ranuras finas en el borde de la base negra
+    // Perilla 3D piano-black fotorrealista (v11 que ya le gusto)
+    if (knobImage.isValid())
     {
-        juce::Graphics::ScopedSaveState ss (g);
-        juce::Path ring;
-        ring.addEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
-        g.reduceClipRegion (ring);
-        const int ticks = isHero ? 36 : 24;
-        for (int i = 0; i < ticks; ++i)
-        {
-            const float a = angle + (float) i / (float) ticks * juce::MathConstants<float>::twoPi;
-            g.setColour (juce::Colours::black.withAlpha (0.45f));
-            g.drawLine (cx + std::sin (a) * innerR, cy - std::cos (a) * innerR,
-                        cx + std::sin (a) * r,      cy - std::cos (a) * r, isHero ? 1.5f : 1.0f);
-        }
+        g.setOpacity (1.0f);
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (knobImage,
+                     juce::Rectangle<float> (cx - r, cy - r, r * 2.0f, r * 2.0f),
+                     juce::RectanglePlacement::centred);
+    }
+    else
+    {
+        g.setColour (juce::Colour (0xff101114));
+        g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
     }
 
-    // Brillo curvo de estudio fijo en la base negra brillante
-    juce::ColourGradient baseSheen (juce::Colours::white.withAlpha (0.18f), cx - innerR * 0.30f, cy - innerR * 0.65f,
-                                    juce::Colours::transparentWhite, cx + innerR * 0.25f, cy + innerR * 0.10f, true);
-    g.setGradientFill (baseSheen);
-    g.fillEllipse (cx - innerR * 0.90f, cy - innerR * 0.90f, innerR * 1.35f, innerR * 1.15f);
+    // Pestaña 3D + línea blanca afilada sobresaliendo ligeramente del borde
+    const float innerR = r * 0.80f;
+    const float angle = startAngle + sliderPos * (endAngle - startAngle);
+    const float lineW = isHero ? 3.6f : 2.5f;
+    const float lineLen = innerR * (isHero ? 0.90f : 0.82f);
 
-    // 3. Barra / lomo central 3D negro estilo CLA-76 (gira con el ángulo, cero tapa plateada!)
-    const auto rot = juce::AffineTransform::rotation (angle).translated (cx, cy);
-    const float barHalfBot = innerR * 0.27f;
-    const float barHalfTop = innerR * 0.15f;
-    const float barBotY    = innerR * 0.88f;
-    const float barTopY    = -r * 0.96f;
+    if (isHero)
+    {
+        juce::Path tab;
+        tab.addRoundedRectangle (-5.5f, -r - 5.0f, 11.0f, 15.0f, 3.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.85f));
+        g.fillPath (tab, juce::AffineTransform::rotation (angle).translated (cx + 1.0f, cy + 2.0f));
+        g.setColour (juce::Colour (0xff232428));
+        g.fillPath (tab, juce::AffineTransform::rotation (angle).translated (cx, cy));
+        g.setColour (juce::Colour (0xff787b82).withAlpha (0.65f));
+        g.strokePath (tab, juce::PathStrokeType (1.0f), juce::AffineTransform::rotation (angle).translated (cx, cy));
+    }
 
-    juce::Path barPath;
-    barPath.startNewSubPath (-barHalfTop, barTopY);
-    barPath.lineTo ( barHalfTop, barTopY);
-    barPath.lineTo ( barHalfBot, barBotY);
-    barPath.lineTo (-barHalfBot, barBotY);
-    barPath.closeSubPath();
-
-    // Sombra proyectada por la barra alta sobre la base circular
-    g.setColour (juce::Colours::black.withAlpha (0.78f));
-    g.fillPath (barPath, juce::AffineTransform::rotation (angle).translated (cx + (isHero ? 4.5f : 2.5f), cy + (isHero ? 6.0f : 3.2f)));
-
-    // Cuerpo esculpido de la barra negra (con bisel lateral para efecto 3D real)
-    juce::ColourGradient barGrad (juce::Colour (0xff3e4047), -barHalfBot, 0.0f,
-                                  juce::Colour (0xff0b0c0e),  barHalfBot, 0.0f, false);
-    g.setGradientFill (barGrad);
-    g.fillPath (barPath, rot);
-
-    // Cresta brillante superior biselada (exacta al reflejo del CLA-76)
-    juce::Path ridgePath;
-    ridgePath.startNewSubPath (-barHalfTop * 0.52f, barTopY + 3.0f);
-    ridgePath.lineTo ( barHalfTop * 0.52f, barTopY + 3.0f);
-    ridgePath.lineTo ( barHalfBot * 0.42f, barBotY - 5.0f);
-    ridgePath.lineTo (-barHalfBot * 0.42f, barBotY - 5.0f);
-    ridgePath.closeSubPath();
-
-    juce::ColourGradient ridgeGrad (juce::Colour (0xff4c4f57), 0.0f, barTopY,
-                                    juce::Colour (0xff121316), 0.0f, barBotY, false);
-    g.setGradientFill (ridgeGrad);
-    g.fillPath (ridgePath, rot);
-
-    // Arista de luz fina en el borde izquierdo de la barra
-    g.setColour (juce::Colours::white.withAlpha (0.28f));
-    g.strokePath (barPath, juce::PathStrokeType (isHero ? 1.2f : 0.8f), rot);
-
-    // 4. Punta indicadora blanca afilada en el extremo superior de la barra (estilo CLA-76)
-    const float pw = isHero ? 3.2f : 2.2f;
-    const float ph = isHero ? r * 0.36f : r * 0.44f;
-    juce::Path ptr;
-    ptr.addRoundedRectangle (-pw * 0.5f, barTopY + 1.5f, pw, ph, 1.0f);
+    juce::Path needle;
+    needle.addRoundedRectangle (-lineW * 0.5f, (isHero ? -r - 2.0f : -innerR + 2.0f), lineW, lineLen, 1.0f);
+    g.setColour (juce::Colours::black.withAlpha (0.85f));
+    g.fillPath (needle, juce::AffineTransform::rotation (angle).translated (cx + 1.2f, cy + 1.6f));
     g.setColour (juce::Colour (0xfff6f6f8));
-    g.fillPath (ptr, rot);
+    g.fillPath (needle, juce::AffineTransform::rotation (angle).translated (cx, cy));
 }
 // ============================================================================
 // Faceplate EXACTO de Magma BB Tubes — Solo parámetros de compresor CLA 1176
