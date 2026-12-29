@@ -140,15 +140,17 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
     };
     addAndMakeVisible (revHit);
 
-    static constexpr const char* kRatios[] = { "4:1", "8:1", "12:1", "20:1", "ALL" };
+    // Banco vertical RATIO exacto al close-up (20, 12, 8, 4, ALL) en el faceplate
+    static constexpr int kRatioParamMap[5] = { 3, 2, 1, 0, 4 };
     for (int i = 0; i < 5; ++i)
     {
-        ratioBtns[i].setButtonText (kRatios[i]);
-        ratioBtns[i].onClick = [this, i]
+        ratioBtns[i].setAlpha (0.0f);
+        const int pIdx = kRatioParamMap[i];
+        ratioBtns[i].onClick = [this, pIdx]
         {
             if (auto* param = processor.apvts.getParameter ("ratio"))
-                param->setValueNotifyingHost (param->convertTo0to1 ((float) i));
-            updateRadioVisuals();
+                param->setValueNotifyingHost (param->convertTo0to1 ((float) pIdx));
+            repaint();
         };
         addAndMakeVisible (ratioBtns[i]);
     }
@@ -438,7 +440,7 @@ void AN76FaceplateComponent::drawBadge (juce::Graphics& g, juce::Rectangle<float
 
 void AN76FaceplateComponent::paint (juce::Graphics& g)
 {
-    // 1. Barra superior ultra delgada (solo RATIO, Presets, SIZE 100%-200%, ACTIVE/BYPASS)
+    // 1. Barra superior ultra delgada (REV A/D, Presets, SIZE 100%-200%, ACTIVE/BYPASS)
     g.setColour (juce::Colour (0xff0c0d0f));
     g.fillRect (0, 0, getWidth(), kTopBarH);
     g.setColour (juce::Colour (0xff2b2d32));
@@ -446,7 +448,6 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
 
     g.setColour (kDimWhite);
     g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
-    g.drawText ("RATIO", 14, 0, 42, kTopBarH, juce::Justification::centredLeft);
     g.drawText ("SIZE", scaleBox.getX() - 32, 0, 28, kTopBarH, juce::Justification::centredRight);
 
     // 2. Placa negra rugosa wrinkle-coat fotorrealista (exacta a Magma BB Tubes)
@@ -501,13 +502,43 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     // 8. Vúmetro central 3D grande y saliente (exacto al close-up)
     drawBlackMeter (g, { 387.0f, (float) kTopBarH + 40.0f, 286.0f, 212.0f });
 
-    // 9. Switch cromado grande vertical REV A / REV D (posición exacta de Type A / Type B)
-    const bool isRevA = ((int) processor.apvts.getRawParameterValue ("rev")->load() == 0);
+    // 9. Banco vertical RATIO exacto al close-up CLA-76 (20, 12, 8, 4, ALL)
+    const int ratioIdx = (int) processor.apvts.getRawParameterValue ("ratio")->load();
+    static constexpr const char* kRatioLbls[5] = { "20", "12", "8", "4", "ALL" };
+    static constexpr int kRatioParamMap[5]     = { 3, 2, 1, 0, 4 };
     g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
-    g.drawText ("REV A", 854, kTopBarH + 98,  66, 16, juce::Justification::centred);
-    g.drawText ("REV D", 854, kTopBarH + 188, 66, 16, juce::Justification::centred);
-    drawChromeToggle (g, 887.0f, (float) kTopBarH + 150.0f, isRevA, true);
+    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    g.drawText ("RATIO", 864, kTopBarH + 40, 62, 16, juce::Justification::centred);
+
+    g.setColour (juce::Colour (0xff060608));
+    g.fillRoundedRectangle (890.0f, (float) kTopBarH + 60.0f, 34.0f, 206.0f, 4.0f);
+    for (int i = 0; i < 5; ++i)
+    {
+        const bool isActive = (ratioIdx == kRatioParamMap[i]);
+        auto rb = ratioBtns[i].getBounds().toFloat().reduced (2.0f);
+        if (isActive)
+        {
+            juce::ColourGradient actGrad (juce::Colour (0xfff4f4f6), rb.getCentreX(), rb.getY(),
+                                          juce::Colour (0xffc8c8ce), rb.getCentreX(), rb.getBottom(), false);
+            g.setGradientFill (actGrad);
+            g.fillRoundedRectangle (rb, 2.5f);
+            g.setColour (juce::Colours::white.withAlpha (0.85f));
+            g.drawRoundedRectangle (rb, 2.5f, 1.0f);
+        }
+        else
+        {
+            juce::ColourGradient offGrad (juce::Colour (0xff3a3c42), rb.getCentreX(), rb.getY(),
+                                          juce::Colour (0xff18191c), rb.getCentreX(), rb.getBottom(), false);
+            g.setGradientFill (offGrad);
+            g.fillRoundedRectangle (rb, 2.5f);
+            g.setColour (juce::Colours::white.withAlpha (0.18f));
+            g.drawRoundedRectangle (rb, 2.5f, 0.9f);
+        }
+
+        g.setColour (isActive ? juce::Colour (0xff3b82f6) : kOffWhite);
+        g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+        g.drawText (kRatioLbls[i], 848, ratioBtns[i].getY(), 38, ratioBtns[i].getHeight(), juce::Justification::centredRight);
+    }
 
     // 10. Columna izquierda: SC HPF + TRANSFORMER cromado grande
     g.setColour (kOffWhite);
@@ -571,22 +602,27 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
 
 void AN76FaceplateComponent::resized()
 {
-    for (int i = 0; i < 5; ++i)
-        ratioBtns[i].setBounds (58 + i * 44, 6, 40, 22);
+    // Slim top bar
+    presetBox.setBounds (20,  6, 200, 22);
+    scaleBox.setBounds  (886, 6, 72,  22);
+    bypassBtn.setBounds (968, 6, 78,  22);
 
-    presetBox.setBounds (300, 6, 194, 22);
-    scaleBox.setBounds  (886, 6, 72, 22);
-    bypassBtn.setBounds (968, 6, 78, 22);
-
+    // Left column: SC HPF + big chrome TRANSFORMER toggle
     bassKnob.setBounds (36, kTopBarH + 96, 72, 72);
     xfmrHit.setBounds  (34, kTopBarH + 272, 76, 56);
 
-    inputKnob.setBounds  (188, kTopBarH + 60, 174, 174);
-    outputKnob.setBounds (672, kTopBarH + 60, 174, 174);
+    // Exact Magma symmetrical hero knobs (INPUT | 3D VU | OUTPUT)
+    inputKnob.setBounds  (180, kTopBarH + 60, 174, 174);
+    outputKnob.setBounds (652, kTopBarH + 60, 174, 174);
 
-    revHit.setBounds (854, kTopBarH + 116, 66, 68);
+    // Exact CLA-76 vertical RATIO push-button bank (20, 12, 8, 4, ALL)
+    for (int i = 0; i < 5; ++i)
+        ratioBtns[i].setBounds (892, kTopBarH + 62 + i * 40, 30, 38);
+
+    // Bottom center MIX
     mixKnob.setBounds (496, kTopBarH + 266, 68, 68);
 
+    // Right TIMING bracket (ATTACK + RELEASE)
     attackKnob.setBounds  (955, kTopBarH + 64, 72, 72);
     releaseKnob.setBounds (955, kTopBarH + 190, 72, 72);
 }
