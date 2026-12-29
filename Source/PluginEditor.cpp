@@ -36,11 +36,11 @@ void MagmaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const bool isHero = (slider.getComponentID() == "hero");
     const float r = size * 0.5f - (isHero ? 3.0f : 2.0f);
 
-    const int layers = isHero ? 6 : 4;
+    const int layers = isHero ? 4 : 3;
     for (int i = layers; i >= 1; --i)
     {
-        const float spread = (float) i * (isHero ? 3.8f : 2.2f);
-        const float yDrop  = (float) i * (isHero ? 3.0f : 1.7f);
+        const float spread = (float) i * (isHero ? 2.4f : 1.6f);
+        const float yDrop  = (float) i * (isHero ? 2.2f : 1.4f);
         g.setColour (juce::Colours::black.withAlpha (isHero ? 0.28f : 0.30f));
         g.fillEllipse (cx - r - spread * 0.42f, cy - r + yDrop,
                        (r + spread * 0.42f) * 2.0f, (r + spread * 0.42f) * 2.0f);
@@ -371,7 +371,7 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
     drawDoubleArc ( 0.22f, 0.70f, kMeterRed);
 
     static constexpr const char* kMarks[] = { "0", "1", "2", "3", "5", "7", "10", "15", "20" };
-    static constexpr float kAngles[] = { -0.70f, -0.52f, -0.35f, -0.18f, 0.0f, 0.18f, 0.28f, 0.49f, 0.70f };
+    static constexpr float kAngles[] = { -0.72f, -0.54f, -0.36f, -0.18f, 0.0f, 0.16f, 0.34f, 0.53f, 0.72f };
     g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
     for (int i = 0; i < 9; ++i)
     {
@@ -386,19 +386,19 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
         g.drawText (kMarks[i], (int) tx - 14, (int) ty - 7, 28, 14, juce::Justification::centred);
     }
 
-    const float decR = innerR - 20.0f;
+    const float decR = innerR - 22.0f;
     juce::Path decL, decRPath;
-    decL.addCentredArc (pivotX, pivotY, decR, decR, 0.0f, -0.56f, -0.27f, true);
-    decRPath.addCentredArc (pivotX, pivotY, decR, decR, 0.0f, 0.27f, 0.56f, true);
+    decL.addCentredArc (pivotX, pivotY, decR, decR, 0.0f, -0.60f, -0.38f, true);
+    decRPath.addCentredArc (pivotX, pivotY, decR, decR, 0.0f, 0.38f, 0.60f, true);
     g.setColour (kOffWhite.withAlpha (0.75f));
     g.strokePath (decL, juce::PathStrokeType (1.2f));
     g.strokePath (decRPath, juce::PathStrokeType (1.2f));
-    g.fillEllipse (pivotX + std::sin (-0.56f) * decR - 2.0f, pivotY - std::cos (-0.56f) * decR - 2.0f, 4.0f, 4.0f);
-    g.fillEllipse (pivotX + std::sin ( 0.56f) * decR - 2.0f, pivotY - std::cos ( 0.56f) * decR - 2.0f, 4.0f, 4.0f);
+    g.fillEllipse (pivotX + std::sin (-0.60f) * decR - 2.0f, pivotY - std::cos (-0.60f) * decR - 2.0f, 4.0f, 4.0f);
+    g.fillEllipse (pivotX + std::sin ( 0.60f) * decR - 2.0f, pivotY - std::cos ( 0.60f) * decR - 2.0f, 4.0f, 4.0f);
 
     g.setColour (kOffWhite.withAlpha (0.95f));
     g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-    g.drawText ("GR  (dB)", (int) glass.getX(), (int) glass.getBottom() - 32, (int) glass.getWidth(), 18, juce::Justification::centred);
+    g.drawText ("GR  (dB)", (int) glass.getX(), (int) glass.getBottom() - 26, (int) glass.getWidth(), 18, juce::Justification::centred);
 
     {
         juce::Graphics::ScopedSaveState ss (g);
@@ -471,12 +471,12 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.drawRoundedRectangle (plate.reduced (4.0f), 14.0f, 2.2f);
 
     // 3. Placa roja metálica cromada con logo ADID blanco (posición exacta de MAGMA)
-    drawBadge (g, { 76.0f, (float) kTopBarH + 14.0f, 136.0f, 64.0f });
+    drawBadge (g, { 64.0f, (float) kTopBarH + 14.0f, 120.0f, 56.0f });
 
     // 4. Título centrado CLA 1176 (posición exacta de BB TUBES)
     g.setColour (kOffWhite);
     g.setFont (juce::FontOptions (16.5f, juce::Font::bold));
-    g.drawText ("CLA  1176", 410, kTopBarH + 12, 240, 22, juce::Justification::centred);
+    g.drawText ("CLA  1176", 394, kTopBarH + 12, 256, 22, juce::Justification::centred);
 
     // 5. LED indicador
     const bool active = !(processor.apvts.getRawParameterValue ("bypass")->load() > 0.5f);
@@ -486,21 +486,21 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.fillEllipse (41.5f, (float) kTopBarH + 39.5f, 9.0f, 9.0f);
 
     // 6. Escalas limpias con círculos huecos alrededor de INPUT y OUTPUT
-    drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(),   96.0f, true);
-    drawDotScale (g, outputKnob.getBounds().getCentre().toFloat(),  96.0f, true);
+    drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(),   88.0f, true);
+    drawDotScale (g, outputKnob.getBounds().getCentre().toFloat(),  88.0f, true);
     drawDotScale (g, bassKnob.getBounds().getCentre().toFloat(),    40.0f, false);
-    drawDotScale (g, mixKnob.getBounds().getCentre().toFloat(),     38.0f, false);
+    drawDotScale (g, mixKnob.getBounds().getCentre().toFloat(),     36.0f, false);
     drawDotScale (g, attackKnob.getBounds().getCentre().toFloat(),  40.0f, false);
     drawDotScale (g, releaseKnob.getBounds().getCentre().toFloat(), 40.0f, false);
 
     // 7. Etiquetas de las dos perillas HERO
     g.setColour (kOffWhite);
     g.setFont (juce::FontOptions (21.0f, juce::Font::bold));
-    g.drawText ("INPUT",  inputKnob.getX() - 10,  kTopBarH + 248, inputKnob.getWidth() + 20,  26, juce::Justification::centred);
-    g.drawText ("OUTPUT", outputKnob.getX() - 10, kTopBarH + 248, outputKnob.getWidth() + 20, 26, juce::Justification::centred);
+    g.drawText ("INPUT",  inputKnob.getX() - 10,  kTopBarH + 244, inputKnob.getWidth() + 20,  24, juce::Justification::centred);
+    g.drawText ("OUTPUT", outputKnob.getX() - 10, kTopBarH + 244, outputKnob.getWidth() + 20, 24, juce::Justification::centred);
 
     // 8. Vúmetro central 3D grande y saliente (exacto al close-up)
-    drawBlackMeter (g, { 387.0f, (float) kTopBarH + 40.0f, 286.0f, 212.0f });
+    drawBlackMeter (g, { 394.0f, (float) kTopBarH + 48.0f, 256.0f, 192.0f });
 
     // 9. Banco vertical RATIO exacto al close-up CLA-76 (20, 12, 8, 4, ALL)
     const int ratioIdx = (int) processor.apvts.getRawParameterValue ("ratio")->load();
@@ -557,20 +557,20 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.drawText ("TRANSFORMER", 12, kTopBarH + 332, 120, 16, juce::Justification::centred);
 
     // 11. Doble franja metálica roja horizontal a ambos lados de MIX (exacta a Magma BB Tubes)
-    const float stripeY = (float) kTopBarH + 304.0f;
+    const float stripeY = (float) kTopBarH + 291.0f;
     g.setColour (kStripeRed);
     g.fillRect (148.0f, stripeY - 3.0f, 326.0f, 4.5f);
-    g.fillRect (586.0f, stripeY - 3.0f, 336.0f, 4.5f);
+    g.fillRect (572.0f, stripeY - 3.0f, 350.0f, 4.5f);
     g.setColour (juce::Colour (0xff8a8e96).withAlpha (0.55f));
     g.fillRect (148.0f, stripeY + 5.0f, 326.0f, 1.5f);
-    g.fillRect (586.0f, stripeY + 5.0f, 336.0f, 1.5f);
+    g.fillRect (572.0f, stripeY + 5.0f, 350.0f, 1.5f);
 
     g.setColour (kOffWhite);
     g.setFont (juce::FontOptions (10.5f, juce::Font::plain));
-    g.drawText ("Dry", 480, kTopBarH + 330, 28, 14, juce::Justification::centredLeft);
-    g.drawText ("Wet", 552, kTopBarH + 330, 28, 14, juce::Justification::centredRight);
+    g.drawText ("Dry", 472, kTopBarH + 324, 28, 14, juce::Justification::centredLeft);
+    g.drawText ("Wet", 544, kTopBarH + 324, 28, 14, juce::Justification::centredRight);
     g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    g.drawText ("MIX", 500, kTopBarH + 344, 60, 16, juce::Justification::centred);
+    g.drawText ("MIX", 492, kTopBarH + 340, 60, 16, juce::Justification::centred);
 
     // 12. Bracket blanco redondeado TIMING (ATTACK + RELEASE grandes 3D)
     juce::Rectangle<float> timingBox { 940.0f, (float) kTopBarH + 44.0f, 102.0f, 266.0f };
@@ -612,15 +612,15 @@ void AN76FaceplateComponent::resized()
     xfmrHit.setBounds  (34, kTopBarH + 272, 76, 56);
 
     // Exact Magma symmetrical hero knobs (INPUT | 3D VU | OUTPUT)
-    inputKnob.setBounds  (180, kTopBarH + 60, 174, 174);
-    outputKnob.setBounds (652, kTopBarH + 60, 174, 174);
+    inputKnob.setBounds  (176, kTopBarH + 82, 138, 138);
+    outputKnob.setBounds (688, kTopBarH + 82, 138, 138);
 
     // Exact CLA-76 vertical RATIO push-button bank (20, 12, 8, 4, ALL)
     for (int i = 0; i < 5; ++i)
         ratioBtns[i].setBounds (892, kTopBarH + 62 + i * 40, 30, 38);
 
     // Bottom center MIX
-    mixKnob.setBounds (496, kTopBarH + 266, 68, 68);
+    mixKnob.setBounds (491, kTopBarH + 260, 62, 62);
 
     // Right TIMING bracket (ATTACK + RELEASE)
     attackKnob.setBounds  (955, kTopBarH + 64, 72, 72);
