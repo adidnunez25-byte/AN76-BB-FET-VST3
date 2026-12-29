@@ -47,27 +47,24 @@ void MagmaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
                        (r + spread * 0.35f) * 2.0f, (r + spread * 0.35f) * 2.0f);
     }
 
-    // Perilla 3D 100% NEGRO MATE SIN BRILLO (cero reflejos espejo)
-    juce::ColourGradient matteDome (juce::Colour (0xff26282e), cx - r * 0.34f, cy - r * 0.42f,
-                                    juce::Colour (0xff0b0c0f), cx + r * 0.42f, cy + r * 0.50f, true);
-    matteDome.addColour (0.58, juce::Colour (0xff17181c));
-    g.setGradientFill (matteDome);
-    g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
+    // Base perilla 3D fotorrealista limpia (v14 que le gusto, sin barra dibujada a mano)
+    if (knobImage.isValid())
+    {
+        g.setOpacity (1.0f);
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (knobImage,
+                     juce::Rectangle<float> (cx - r, cy - r, r * 2.0f, r * 2.0f),
+                     juce::RectanglePlacement::centred);
 
-    // Aro exterior sutil en grafito mate para definir el volumen 3D sin brillo
-    juce::ColourGradient matteRim (juce::Colour (0x554c5058), cx - r * 0.50f, cy - r * 0.70f,
-                                   juce::Colour (0x28000000), cx + r * 0.50f, cy + r * 0.70f, false);
-    g.setGradientFill (matteRim);
-    g.drawEllipse (cx - r + 0.8f, cy - r + 0.8f, (r - 0.8f) * 2.0f, (r - 0.8f) * 2.0f, 1.3f);
-
-    // Tapa interior escalonada 100% mate
-    const float innerCapR = r * 0.72f;
-    juce::ColourGradient innerCap (juce::Colour (0xff202227), cx - innerCapR * 0.30f, cy - innerCapR * 0.35f,
-                                   juce::Colour (0xff0f1013), cx + innerCapR * 0.40f, cy + innerCapR * 0.45f, true);
-    g.setGradientFill (innerCap);
-    g.fillEllipse (cx - innerCapR, cy - innerCapR, innerCapR * 2.0f, innerCapR * 2.0f);
-    g.setColour (juce::Colour (0x3c3f444e));
-    g.drawEllipse (cx - innerCapR, cy - innerCapR, innerCapR * 2.0f, innerCapR * 2.0f, 1.0f);
+        // Suave velo negro mate para dar un acabado satinado negro mate mas elegante
+        g.setColour (juce::Colour (0x2e08090b));
+        g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
+    }
+    else
+    {
+        g.setColour (juce::Colour (0xff101114));
+        g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
+    }
 
     // Pestaña 3D + línea blanca afilada sobresaliendo ligeramente del borde
     const float innerR = r * 0.80f;
@@ -333,89 +330,82 @@ void AN76FaceplateComponent::drawChromeToggle (juce::Graphics& g, float cx, floa
 
 void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<float> bounds) const
 {
-    const float corner = 22.0f;
+    const float corner = 24.0f;
 
-    // 1. Hueco mecanizado 3D SUMERGIDO en la placa (sin sombra exterior saliente, SIN huecos laterales)
+    // 1. Hueco mecanizado 3D SUMERGIDO en la placa (sin sombra exterior saliente)
+    //    Bisel inferior/derecho claro donde pega la luz y sombra profunda arriba/izquierda
     juce::ColourGradient outerLip (juce::Colour (0xe6000000), bounds.getCentreX(), bounds.getY(),
                                    juce::Colour (0x88525660), bounds.getCentreX(), bounds.getBottom(), false);
     g.setGradientFill (outerLip);
     g.drawRoundedRectangle (bounds.expanded (1.5f), corner + 1.5f, 2.6f);
 
-    // Carcasa 100% solida negro metalico anodizado (cierra los 2 huecos laterales/superiores)
+    // Recorta el encaje exterior de vu-meter.png y tiñe el bisel plateado a NEGRO MATE
     juce::Path outerClip;
     outerClip.addRoundedRectangle (bounds, corner);
+
+    if (meterImage.isValid())
     {
         juce::Graphics::ScopedSaveState ss (g);
         g.reduceClipRegion (outerClip);
 
-        juce::ColourGradient blackMetal (juce::Colour (0xff20232a), bounds.getX(), bounds.getY(),
-                                         juce::Colour (0xff07080a), bounds.getRight(), bounds.getBottom(), false);
-        blackMetal.addColour (0.28, juce::Colour (0xff292d36));
-        blackMetal.addColour (0.58, juce::Colour (0xff101115));
+        g.setOpacity (1.0f);
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        auto crop = meterImage.getBounds().reduced (42, 46).withTrimmedBottom (28);
+        g.drawImage (meterImage,
+                     (int) bounds.getX(), (int) bounds.getY(),
+                     (int) bounds.getWidth(), (int) bounds.getHeight(),
+                     crop.getX(), crop.getY(), crop.getWidth(), crop.getHeight());
+
+        // Acabado negro METALICO anodizado (conserva el relieve 3D con brillo sutil metalico)
+        juce::ColourGradient blackMetal (juce::Colour (0x8c1b1e24), bounds.getX(), bounds.getY(),
+                                         juce::Colour (0xc4060709), bounds.getRight(), bounds.getBottom(), false);
+        blackMetal.addColour (0.30, juce::Colour (0x6e2a2f38));
+        blackMetal.addColour (0.58, juce::Colour (0xa80c0d10));
         g.setGradientFill (blackMetal);
         g.fillRoundedRectangle (bounds, corner);
 
-        // Sombras interiores suaves para mantener el efecto SUMERGIDO 3D limpio y continuo
-        juce::ColourGradient topInset (juce::Colours::black.withAlpha (0.85f), bounds.getCentreX(), bounds.getY(),
-                                       juce::Colours::transparentBlack, bounds.getCentreX(), bounds.getY() + 24.0f, false);
+        // 2. Sombras interiores profundas para efecto SUMERGIDO hacia adentro del chasis
+        juce::ColourGradient topInset (juce::Colours::black.withAlpha (0.88f), bounds.getCentreX(), bounds.getY(),
+                                       juce::Colours::transparentBlack, bounds.getCentreX(), bounds.getY() + 26.0f, false);
         g.setGradientFill (topInset);
         g.fillRoundedRectangle (bounds, corner);
 
-        juce::ColourGradient leftInset (juce::Colours::black.withAlpha (0.52f), bounds.getX(), bounds.getCentreY(),
-                                        juce::Colours::transparentBlack, bounds.getX() + 14.0f, bounds.getCentreY(), false);
+        juce::ColourGradient leftInset (juce::Colours::black.withAlpha (0.62f), bounds.getX(), bounds.getCentreY(),
+                                        juce::Colours::transparentBlack, bounds.getX() + 18.0f, bounds.getCentreY(), false);
         g.setGradientFill (leftInset);
         g.fillRoundedRectangle (bounds, corner);
 
-        juce::ColourGradient rightInset (juce::Colours::black.withAlpha (0.48f), bounds.getRight(), bounds.getCentreY(),
-                                         juce::Colours::transparentBlack, bounds.getRight() - 14.0f, bounds.getCentreY(), false);
+        juce::ColourGradient rightInset (juce::Colours::black.withAlpha (0.55f), bounds.getRight(), bounds.getCentreY(),
+                                         juce::Colours::transparentBlack, bounds.getRight() - 16.0f, bounds.getCentreY(), false);
         g.setGradientFill (rightInset);
         g.fillRoundedRectangle (bounds, corner);
 
-        g.setColour (juce::Colours::black.withAlpha (0.88f));
-        g.drawRoundedRectangle (bounds.reduced (0.8f), corner - 0.8f, 2.6f);
+        // Trazo oscuro interior hundido
+        g.setColour (juce::Colours::black.withAlpha (0.90f));
+        g.drawRoundedRectangle (bounds.reduced (0.8f), corner - 0.8f, 3.0f);
     }
 
-    // Ventana de cristal negro curvo amplia y sin huecos laterales
-    const juce::Rectangle<float> glass (bounds.reduced (12.0f, 12.0f));
-    const float glassCorner = 15.0f;
-    juce::Path glassClip;
-    glassClip.addRoundedRectangle (glass, glassCorner);
+    const juce::Rectangle<float> glass (
+        bounds.getX() + bounds.getWidth()  * 0.060f,
+        bounds.getY() + bounds.getHeight() * 0.065f,
+        bounds.getWidth()  * 0.880f,
+        bounds.getHeight() * 0.740f
+    );
 
     {
         juce::Graphics::ScopedSaveState ss (g);
-        g.reduceClipRegion (glassClip);
-
-        juce::ColourGradient glassBg (juce::Colour (0xff050608), glass.getCentreX(), glass.getY(),
-                                      juce::Colour (0xff0c0908), glass.getCentreX(), glass.getBottom(), false);
-        g.setGradientFill (glassBg);
-        g.fillRoundedRectangle (glass, glassCorner);
-
-        juce::ColourGradient warmRim (juce::Colour (0x2cffcc80), glass.getCentreX(), glass.getBottom() + 12.0f,
-                                      juce::Colours::transparentBlack, glass.getCentreX(), glass.getY() + glass.getHeight() * 0.25f, false);
+        g.reduceClipRegion (glass.toNearestInt());
+        juce::ColourGradient warmRim (juce::Colour (0x24ffcf88), glass.getCentreX(), glass.getBottom() + 8.0f,
+                                      juce::Colours::transparentBlack, glass.getCentreX(), glass.getY(), false);
         g.setGradientFill (warmRim);
-        g.fillRoundedRectangle (glass, glassCorner);
+        g.fillRoundedRectangle (glass, 14.0f);
 
-        // Sombra extra interior superior para efecto hundido real
-        juce::ColourGradient glassTopShade (juce::Colours::black.withAlpha (0.68f), glass.getCentreX(), glass.getY(),
-                                            juce::Colours::transparentBlack, glass.getCentreX(), glass.getY() + 20.0f, false);
+        // Sombra extra interior sobre el borde superior del cristal para mayor profundidad
+        juce::ColourGradient glassTopShade (juce::Colours::black.withAlpha (0.65f), glass.getCentreX(), glass.getY(),
+                                            juce::Colours::transparentBlack, glass.getCentreX(), glass.getY() + 18.0f, false);
         g.setGradientFill (glassTopShade);
-        g.fillRoundedRectangle (glass, glassCorner);
-
-        // Reflejo diagonal sutil de cristal de estudio
-        juce::ColourGradient sheen (juce::Colours::white.withAlpha (0.07f), glass.getX() + glass.getWidth() * 0.20f, glass.getY(),
-                                    juce::Colours::transparentWhite, glass.getX() + glass.getWidth() * 0.56f, glass.getY() + glass.getHeight() * 0.60f, false);
-        g.setGradientFill (sheen);
-        juce::Path sheenShape;
-        sheenShape.startNewSubPath (glass.getX(), glass.getY());
-        sheenShape.lineTo (glass.getX() + glass.getWidth() * 0.68f, glass.getY());
-        sheenShape.quadraticTo (glass.getX() + glass.getWidth() * 0.36f, glass.getY() + glass.getHeight() * 0.42f,
-                                glass.getX(), glass.getY() + glass.getHeight() * 0.56f);
-        sheenShape.closeSubPath();
-        g.fillPath (sheenShape);
+        g.fillRoundedRectangle (glass, 14.0f);
     }
-
-    g.setColour (juce::Colours::black.withAlpha (0.90f));
-    g.drawRoundedRectangle (glass, glassCorner, 1.8f);
 
     const float pivotX = glass.getCentreX();
     const float pivotY = glass.getBottom() + 42.0f;
@@ -496,7 +486,6 @@ void AN76FaceplateComponent::drawBadge (juce::Graphics& g, juce::Rectangle<float
         // Logo metálico cromado 3D solo, con sombra 3D real proyectada sobre el acero rugoso
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
 
-        // Sombra difusa profunda 3D
         g.setColour (juce::Colours::black.withAlpha (0.60f));
         g.drawImageWithin (badgeImage,
                            (int) bounds.getX() + 3, (int) bounds.getY() + 5,
@@ -504,7 +493,6 @@ void AN76FaceplateComponent::drawBadge (juce::Graphics& g, juce::Rectangle<float
                            juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize,
                            true);
 
-        // Sombra cercana de relieve
         g.setColour (juce::Colours::black.withAlpha (0.85f));
         g.drawImageWithin (badgeImage,
                            (int) bounds.getX() + 1, (int) bounds.getY() + 2,
@@ -594,24 +582,20 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
         const bool isActive = (ratioIdx == kRatioParamMap[i]);
         auto rb = ratioBtns[i].getBounds().toFloat().reduced (2.0f);
         const auto& btnImg = isActive ? ratioOnImage : ratioOffImage;
-        // Botones de RATIO 100% NEGRO MATE SIN BRILLO
-        if (isActive)
+        if (btnImg.isValid())
         {
-            juce::ColourGradient activeMatte (juce::Colour (0xffd6d8de), rb.getCentreX(), rb.getY(),
-                                              juce::Colour (0xffb2b6be), rb.getCentreX(), rb.getBottom(), false);
-            g.setGradientFill (activeMatte);
+            g.setOpacity (1.0f);
+            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+            g.drawImage (btnImg, rb, juce::RectanglePlacement::stretchToFit);
+
+            // Velo suave mate para que los botones de RATIO queden en acabado mate
+            g.setColour (isActive ? juce::Colour (0x28101216) : juce::Colour (0x4a090a0d));
             g.fillRoundedRectangle (rb, 2.5f);
-            g.setColour (juce::Colour (0x88686c76));
-            g.drawRoundedRectangle (rb, 2.5f, 1.0f);
         }
         else
         {
-            juce::ColourGradient offMatte (juce::Colour (0xff1d1f24), rb.getCentreX(), rb.getY(),
-                                           juce::Colour (0xff101114), rb.getCentreX(), rb.getBottom(), false);
-            g.setGradientFill (offMatte);
+            g.setColour (isActive ? juce::Colour (0xffe8e8ec) : juce::Colour (0xff26272b));
             g.fillRoundedRectangle (rb, 2.5f);
-            g.setColour (juce::Colour (0x662c2f36));
-            g.drawRoundedRectangle (rb, 2.5f, 1.0f);
         }
 
         g.setColour (isActive ? juce::Colour (0xff3b82f6) : kOffWhite);
@@ -693,7 +677,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setColour (juce::Colours::black.withAlpha (0.55f));
     g.drawText (titleText, titleRect.translated (2, 1), juce::Justification::centredRight);
 
-    // Acabado blanco hueso / crema suave texturizado (estilo vintage CLA-76)
+    // Acabado blanco hueso / crema suave vintage (estilo CLA-76)
     juce::ColourGradient titleGrad (juce::Colour (0xfff4eee0), (float) titleRect.getCentreX(), (float) titleRect.getY() + 4.0f,
                                     juce::Colour (0xffc9bfaa), (float) titleRect.getCentreX(), (float) titleRect.getBottom() - 6.0f, false);
     titleGrad.addColour (0.48, juce::Colour (0xffebe3d0));
