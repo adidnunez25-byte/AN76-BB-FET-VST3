@@ -3,10 +3,10 @@
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
 
-class AN76LookAndFeel : public juce::LookAndFeel_V4
+class MagmaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
-    AN76LookAndFeel();
+    MagmaLookAndFeel();
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height,
                            float sliderPosProportional, float rotaryStartAngle,
                            float rotaryEndAngle, juce::Slider&) override;
@@ -15,7 +15,7 @@ public:
 class AN76FaceplateComponent : public juce::Component
 {
 public:
-    AN76FaceplateComponent (AN76BBFETAudioProcessor& p, AN76LookAndFeel& laf);
+    AN76FaceplateComponent (AN76BBFETAudioProcessor& p, MagmaLookAndFeel& laf);
     ~AN76FaceplateComponent() override;
 
     void paint (juce::Graphics& g) override;
@@ -26,67 +26,56 @@ public:
     std::function<void (float)> onScaleChanged;
 
 private:
-    void drawScrew (juce::Graphics& g, float cx, float cy) const;
-    void drawVUMeter (juce::Graphics& g, juce::Rectangle<float> bounds) const;
-    void drawMacroGlow (juce::Graphics& g, juce::Point<float> centre, float radius, juce::Colour colour) const;
+    void generateWrinkleTexture (int width, int height);
+    void drawChromeToggle (juce::Graphics& g, float cx, float cy, bool isOn, bool vertical) const;
+    void drawBlackMeter (juce::Graphics& g, juce::Rectangle<float> bounds) const;
     void drawLogoExactRed (juce::Graphics& g, juce::Rectangle<float> bounds) const;
+    void drawDotScale (juce::Graphics& g, juce::Point<float> c, float r, bool showNumbers) const;
 
-    void styleSmallKnob (juce::Slider& s, const juce::String& name);
-    void styleChoiceButton (juce::TextButton& b, bool isAll = false);
+    void styleKnob (juce::Slider& s, const juce::String& id, double defVal);
     void updateRadioVisuals();
 
     AN76BBFETAudioProcessor& processor;
-    AN76LookAndFeel& laf;
+    MagmaLookAndFeel& laf;
 
+    juce::Image wrinkleTex;
     juce::Image redLogoImage;
 
-    // Macros centrales (estilo BB Tubes)
-    juce::Slider inputKnob;
-    juce::Slider outputKnob;
+    // ---- Main faceplate controls (exact BB Tubes positions) ----
+    juce::Slider sensKnob;     // Left top (-12..12)
+    juce::Slider bassKnob;     // Left mid (0..100 mapped to Bass Relief OFF/80/160/250)
+    juce::TextButton xfmrHit;  // Left bottom chrome toggle
 
-    // Controles secundarios
-    juce::Slider sensKnob;
+    juce::Slider inputKnob;    // Giant Left Hero (0..10) - INPUT
+    juce::Slider beastKnob;    // Giant Right Hero (0..10) - OUTPUT/GRIT
+    juce::TextButton typeHit;  // Chrome vertical toggle Type A / Type B
+
+    juce::Slider outKnob;      // Bottom center (-18..18 mapped to output/makeup or sens)
+    juce::Slider lowKnob;      // Right Tone top (LOW)
+    juce::Slider highKnob;     // Right Tone mid (HIGH)
+    juce::Slider mixKnob;      // Right bottom (Dry/Wet)
+
+    // ---- Slim Waves-style top utility bar ----
+    juce::TextButton ratioBtns[5];
     juce::Slider attackKnob;
     juce::Slider releaseKnob;
-    juce::Slider lowKnob;
-    juce::Slider highKnob;
-    juce::Slider mixKnob;
-
-    // Ratios 1176
-    juce::TextButton ratioBtns[5];
-
-    // Revision FET (REV A / REV D)
-    juce::TextButton revABtn { "REV A · Blue" };
-    juce::TextButton revDBtn { "REV D · Black" };
-
-    // Bass Relief (Sidechain HPF)
-    juce::TextButton brBtns[4];
-
-    // Tono Pre/Post, Transformador, Bypass
     juce::TextButton tonePosBtn { "POST" };
-    juce::TextButton xfmrBtn    { "ON" };
-    juce::TextButton bypassBtn  { "ACTIVE" };
-
-    // Medidor VU modos
-    juce::TextButton vuInBtn  { "IN" };
-    juce::TextButton vuGrBtn  { "GR" };
-    juce::TextButton vuOutBtn { "OUT" };
-    int vuMode = 1; // 0 = IN, 1 = GR, 2 = OUT
-
-    // Selector de presets
     juce::ComboBox presetBox;
+    juce::TextButton bypassBtn { "ACTIVE" };
 
-    // Estado visual de la aguja VU
-    float currentNeedleDeg = 22.0f;
+    // Meter ballistics
+    float currentNeedleDeg = -44.0f;
     float displayedGrDb    = 0.0f;
 
-    // Attachments
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
 
     std::unique_ptr<SliderAttachment> inputAtt, outputAtt, sensAtt, attackAtt, releaseAtt;
     std::unique_ptr<SliderAttachment> lowAtt, highAtt, mixAtt;
     std::unique_ptr<ButtonAttachment> xfmrAtt, bypassAtt;
+
+    // Helper mapping for continuous visual Bass Relief knob -> discrete parameter
+    int currentBassIdx = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AN76FaceplateComponent)
 };
@@ -101,14 +90,14 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    static constexpr int kBaseWidth  = 960;
-    static constexpr int kBaseHeight = 560;
+    static constexpr int kBaseWidth  = 1060;
+    static constexpr int kBaseHeight = 414; // 34px sleek top bar + 380px exact BB Tubes faceplate
 
 private:
     void timerCallback() override;
     void applyScale (float scale);
 
-    AN76LookAndFeel laf;
+    MagmaLookAndFeel laf;
     AN76FaceplateComponent faceplate;
     float currentScale = 1.0f;
 
