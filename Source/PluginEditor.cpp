@@ -500,12 +500,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     // 3. Logo metálico cromado 3D ADID (sin fondo rojo)
     drawBadge (g, { 62.0f, (float) kTopBarH + 10.0f, 108.0f, 70.0f });
 
-    // 4. Título centrado CLA 1176 (v14 exacto)
-    g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (20.5f, juce::Font::bold));
-    g.drawText ("CLA  1176", 344, kTopBarH + 10, 316, 24, juce::Justification::centred);
-
-    // 5. LED indicador
+    // 4. LED indicador
     const bool active = !(processor.apvts.getRawParameterValue ("bypass")->load() > 0.5f);
     g.setColour (juce::Colour (0xff050506));
     g.fillEllipse (38.0f, (float) kTopBarH + 36.0f, 16.0f, 16.0f);
@@ -617,9 +612,30 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("RELEASE", 942, kTopBarH + 284, 98, 14, juce::Justification::centred);
 
-    g.setColour (kOffWhite.withAlpha (0.85f));
+    // 13. Firma discreta a la izquierda bajo la franja roja (balance simetrico)
+    g.setColour (kOffWhite.withAlpha (0.78f));
     g.setFont (juce::FontOptions (11.5f, juce::Font::plain));
-    g.drawText ("By Adid Nunez.", 760, kTopBarH + 318, 162, 16, juce::Justification::centredRight);
+    g.drawText ("By Adid Nunez.", 152, kTopBarH + 324, 180, 16, juce::Justification::centredLeft);
+
+    // 14. Titulo CLA 1176 GRANDE en la parte inferior SIN agrandar el compresor (1060x414)
+    const juce::Rectangle<int> titleRect (584, kTopBarH + 300, 336, 56);
+    const juce::String titleText ("CLA  1176");
+    juce::Font displayFont = juce::Font (juce::FontOptions ("Impact", 54.0f, juce::Font::bold)).withExtraKerningFactor (0.12f);
+    if (! juce::Font::findAllTypefaceNames().contains ("Impact"))
+        displayFont = juce::Font (juce::FontOptions ("Arial Black", 46.0f, juce::Font::bold)).withExtraKerningFactor (0.08f);
+    g.setFont (displayFont);
+
+    g.setColour (juce::Colours::black.withAlpha (0.88f));
+    g.drawText (titleText, titleRect.translated (0, 3), juce::Justification::centredRight);
+    g.setColour (juce::Colours::black.withAlpha (0.55f));
+    g.drawText (titleText, titleRect.translated (2, 1), juce::Justification::centredRight);
+
+    juce::ColourGradient titleGrad (juce::Colour (0xfffafafa), (float) titleRect.getCentreX(), (float) titleRect.getY() + 4.0f,
+                                    juce::Colour (0xff8c929c), (float) titleRect.getCentreX(), (float) titleRect.getBottom() - 6.0f, false);
+    titleGrad.addColour (0.48, juce::Colour (0xffe8eaef));
+    titleGrad.addColour (0.54, juce::Colour (0xffb6bcc6));
+    g.setGradientFill (titleGrad);
+    g.drawText (titleText, titleRect, juce::Justification::centredRight);
 }
 
 void AN76FaceplateComponent::resized()
