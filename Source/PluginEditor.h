@@ -62,6 +62,8 @@ private:
 
     // ---- Slim top utility bar (only pure compressor controls) ----
     juce::TextButton ratioBtns[5];
+    juce::TextButton meterBtns[4]; // GR / +8 / +4 / OFF (replaces SC HPF)
+    int meterMode = 0;             // 0=GR, 1=+8, 2=+4, 3=OFF
     juce::ComboBox presetBox;
     juce::TextButton bypassBtn { "ACTIVE" };
 
