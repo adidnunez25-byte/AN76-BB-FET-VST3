@@ -89,7 +89,7 @@ public:
     void resized() override;
 
     static constexpr int kBaseWidth  = 1060;
-    static constexpr int kBaseHeight = 474; // 34px slim top bar + 440px faceplate with large bottom CLA 1176 title
+    static constexpr int kBaseHeight = 414; // 34px slim top bar + 380px exact Magma faceplate
 
 private:
     void timerCallback() override;
