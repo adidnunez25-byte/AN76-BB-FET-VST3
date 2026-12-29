@@ -122,20 +122,23 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
     styleKnob (attackKnob,  "small", 4.0);
     styleKnob (releaseKnob, "small", 5.0);
 
-    bassKnob.setRange (0.0, 100.0, 1.0);
-    bassKnob.setValue ((double) ((int) processor.apvts.getRawParameterValue ("bassRelief")->load() * 33),
-                       juce::dontSendNotification);
-    bassKnob.onValueChange = [this]
+    // SC HPF oculto (reemplazado por banco vertical METER: GR / +8 / +4 / OFF)
+    bassKnob.setVisible (false);
+
+    // Banco vertical METER funcional (0=GR, 1=+8, 2=+4, 3=OFF)
+    for (int i = 0; i < 4; ++i)
     {
-        const double v = bassKnob.getValue();
-        const int idx = (v < 15.0) ? 0 : (v < 45.0 ? 1 : (v < 78.0 ? 2 : 3));
-        if (idx != currentBassIdx)
+        meterBtns[i].setAlpha (0.0f);
+        meterBtns[i].onClick = [this, i]
         {
-            currentBassIdx = idx;
-            if (auto* param = processor.apvts.getParameter ("bassRelief"))
-                param->setValueNotifyingHost (param->convertTo0to1 ((float) idx));
-        }
-    };
+            meterMode = i;
+            if (auto* bp = processor.apvts.getParameter ("bypass"))
+                bp->setValueNotifyingHost (i == 3 ? 1.0f : 0.0f);
+            updateRadioVisuals();
+            repaint();
+        };
+        addAndMakeVisible (meterBtns[i]);
+    }
 
     xfmrHit.setAlpha (0.0f);
     xfmrHit.setClickingTogglesState (true);
@@ -250,10 +253,28 @@ void AN76FaceplateComponent::updateRadioVisuals()
 void AN76FaceplateComponent::updateMeters()
 {
     const bool bypassed = processor.apvts.getRawParameterValue ("bypass")->load() > 0.5f;
-    const float gr = bypassed ? 0.0f : processor.gainRedDb.load();
-    displayedGrDb = gr;
+    float norm = 0.0f;
 
-    const float norm = juce::jlimit (0.0f, 1.0f, gr / 20.0f);
+    if (meterMode == 3 || bypassed)
+    {
+        displayedGrDb = 0.0f;
+        norm = 0.0f;
+    }
+    else if (meterMode == 0) // GR
+    {
+        const float gr = processor.gainRedDb.load();
+        displayedGrDb = gr;
+        norm = juce::jlimit (0.0f, 1.0f, gr / 20.0f);
+    }
+    else // +8 o +4 (VU de salida)
+    {
+        const float outDb = processor.outputLevelDb.load();
+        const float refOffset = (meterMode == 1) ? 8.0f : 4.0f;
+        const float vuDb = outDb + refOffset;
+        displayedGrDb = vuDb;
+        norm = juce::jlimit (0.0f, 1.0f, (vuDb + 20.0f) / 26.0f);
+    }
+
     const float targetDeg = -42.0f + norm * 84.0f;
     currentNeedleDeg += (targetDeg - currentNeedleDeg) * ((targetDeg > currentNeedleDeg) ? 0.30f : 0.14f);
     repaint();
@@ -455,7 +476,11 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
 
     g.setColour (kOffWhite.withAlpha (0.95f));
     g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-    g.drawText ("GR  (dB)", (int) glass.getX(), (int) glass.getBottom() - 26, (int) glass.getWidth(), 18, juce::Justification::centred);
+    const juce::String meterLabel = (meterMode == 0) ? "GR  (dB)"
+                                  : (meterMode == 1) ? "OUT (+8)"
+                                  : (meterMode == 2) ? "OUT (+4)"
+                                                     : "OFF";
+    g.drawText (meterLabel, (int) glass.getX(), (int) glass.getBottom() - 26, (int) glass.getWidth(), 18, juce::Justification::centred);
 
     {
         juce::Graphics::ScopedSaveState ss (g);
@@ -539,7 +564,6 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     // 6. Escalas limpias con círculos huecos alrededor de INPUT y OUTPUT (-30%)
     drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(),   70.0f, true);
     drawDotScale (g, outputKnob.getBounds().getCentre().toFloat(),   70.0f, true);
-    drawDotScale (g, bassKnob.getBounds().getCentre().toFloat(),    40.0f, false);
     drawDotScale (g, attackKnob.getBounds().getCentre().toFloat(),  40.0f, false);
     drawDotScale (g, releaseKnob.getBounds().getCentre().toFloat(), 40.0f, false);
 
@@ -588,13 +612,38 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
         g.drawText (kRatioLbls[i], 848, ratioBtns[i].getY(), 38, ratioBtns[i].getHeight(), juce::Justification::centredRight);
     }
 
-    // 10. Columna izquierda: SC HPF + TRANSFORMER cromado grande
+    // 10. Columna izquierda: Banco vertical METER funcional (GR / +8 / +4 / OFF) + TRANSFORMER
+    static constexpr const char* kMeterLbls[4] = { "GR", "+8", "+4", "OFF" };
     g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (10.5f, juce::Font::plain));
-    g.drawText ("0",   28, kTopBarH + 174, 22, 14, juce::Justification::centredLeft);
-    g.drawText ("100", 88, kTopBarH + 174, 30, 14, juce::Justification::centredRight);
     g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
-    g.drawText ("SC HPF", 22, kTopBarH + 190, 100, 16, juce::Justification::centred);
+    g.drawText ("METER", 22, kTopBarH + 74, 80, 16, juce::Justification::centred);
+
+    g.setColour (juce::Colour (0xff060608));
+    g.fillRoundedRectangle (36.0f, (float) kTopBarH + 94.0f, 34.0f, 166.0f, 4.0f);
+    for (int i = 0; i < 4; ++i)
+    {
+        const bool isActive = (meterMode == i);
+        auto mb = meterBtns[i].getBounds().toFloat().reduced (2.0f);
+        const auto& btnImg = isActive ? ratioOnImage : ratioOffImage;
+        if (btnImg.isValid())
+        {
+            g.setOpacity (1.0f);
+            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+            g.drawImage (btnImg, mb, juce::RectanglePlacement::stretchToFit);
+            g.setColour (isActive ? juce::Colour (0x28101216) : juce::Colour (0x4a090a0d));
+            g.fillRoundedRectangle (mb, 2.5f);
+        }
+        else
+        {
+            g.setColour (isActive ? juce::Colour (0xffe8e8ec) : juce::Colour (0xff26272b));
+            g.fillRoundedRectangle (mb, 2.5f);
+        }
+
+        const bool isOff = (i == 3);
+        g.setColour (isActive ? (isOff ? kMeterRed : juce::Colour (0xff3b82f6)) : kOffWhite);
+        g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+        g.drawText (kMeterLbls[i], 74, meterBtns[i].getY(), 46, meterBtns[i].getHeight(), juce::Justification::centredLeft);
+    }
 
     const bool xfmrOn = processor.apvts.getRawParameterValue ("xfmr")->load() > 0.5f;
     g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
@@ -668,8 +717,10 @@ void AN76FaceplateComponent::resized()
     scaleBox.setBounds  (886, 6, 72,  22);
     bypassBtn.setBounds (968, 6, 78,  22);
 
-    // Left column: SC HPF + big chrome TRANSFORMER toggle
-    bassKnob.setBounds (35, kTopBarH + 94, 74, 74);
+    // Left column: vertical METER bank (GR / +8 / +4 / OFF) + big chrome TRANSFORMER toggle
+    bassKnob.setBounds (0, 0, 0, 0);
+    for (int i = 0; i < 4; ++i)
+        meterBtns[i].setBounds (38, kTopBarH + 96 + i * 40, 30, 38);
     xfmrHit.setBounds  (34, kTopBarH + 272, 76, 56);
 
     // Perillas principales INPUT y OUTPUT reducidas un 30% (98x98) centradas junto al vúmetro ampliado
