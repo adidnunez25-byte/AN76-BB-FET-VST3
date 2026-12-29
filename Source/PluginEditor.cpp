@@ -693,10 +693,11 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setColour (juce::Colours::black.withAlpha (0.55f));
     g.drawText (titleText, titleRect.translated (2, 1), juce::Justification::centredRight);
 
-    juce::ColourGradient titleGrad (juce::Colour (0xfffafafa), (float) titleRect.getCentreX(), (float) titleRect.getY() + 4.0f,
-                                    juce::Colour (0xff8c929c), (float) titleRect.getCentreX(), (float) titleRect.getBottom() - 6.0f, false);
-    titleGrad.addColour (0.48, juce::Colour (0xffe8eaef));
-    titleGrad.addColour (0.54, juce::Colour (0xffb6bcc6));
+    // Acabado blanco hueso / crema suave texturizado (estilo vintage CLA-76)
+    juce::ColourGradient titleGrad (juce::Colour (0xfff4eee0), (float) titleRect.getCentreX(), (float) titleRect.getY() + 4.0f,
+                                    juce::Colour (0xffc9bfaa), (float) titleRect.getCentreX(), (float) titleRect.getBottom() - 6.0f, false);
+    titleGrad.addColour (0.48, juce::Colour (0xffebe3d0));
+    titleGrad.addColour (0.56, juce::Colour (0xffddd3be));
     g.setGradientFill (titleGrad);
     g.drawText (titleText, titleRect, juce::Justification::centredRight);
 }
