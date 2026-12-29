@@ -303,40 +303,40 @@ void AN76FaceplateComponent::drawDotScale (juce::Graphics& g, juce::Point<float>
 
 void AN76FaceplateComponent::drawChromeToggle (juce::Graphics& g, float cx, float cy, bool isOn, bool vertical) const
 {
-    // Sombra 3D amplia bajo la base hexagonal cromada grande
+    // Sombra 3D amplia bajo la base hexagonal cromada extra grande (48x48)
     for (int i = 3; i >= 1; --i)
     {
-        const float rad = 22.0f + i * 2.4f;
-        g.setColour (juce::Colours::black.withAlpha (0.28f));
+        const float rad = 24.0f + i * 2.5f;
+        g.setColour (juce::Colours::black.withAlpha (0.30f));
         g.fillEllipse (cx - rad, cy - rad + i * 2.0f, rad * 2.0f, rad * 2.0f);
     }
 
-    // Base SPDT cromada grande (44x44)
+    // Base SPDT cromada grande (48x48)
     if (toggleBaseImage.isValid())
     {
         g.setOpacity (1.0f);
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
         g.drawImage (toggleBaseImage,
-                     juce::Rectangle<float> (cx - 22.0f, cy - 22.0f, 44.0f, 44.0f),
+                     juce::Rectangle<float> (cx - 24.0f, cy - 24.0f, 48.0f, 48.0f),
                      juce::RectanglePlacement::centred);
     }
 
-    // Palanca cromada 3D más gruesa, larga y realista
-    const float dx = vertical ? 0.0f : (isOn ? 19.0f : -19.0f);
-    const float dy = vertical ? (isOn ? -19.0f : 19.0f) : 0.0f;
+    // Palanca cromada 3D robusta y prominente
+    const float dx = vertical ? 0.0f : (isOn ? 22.0f : -22.0f);
+    const float dy = vertical ? (isOn ? -22.0f : 22.0f) : 0.0f;
 
-    g.setColour (juce::Colours::black.withAlpha (0.68f));
-    g.drawLine (cx + 1.5f, cy + 4.0f, cx + dx + 2.0f, cy + dy + 5.0f, 9.5f);
+    g.setColour (juce::Colours::black.withAlpha (0.70f));
+    g.drawLine (cx + 1.5f, cy + 4.5f, cx + dx + 2.0f, cy + dy + 5.5f, 10.5f);
 
     juce::ColourGradient shaft (juce::Colour (0xffffffff), cx - 2.0f, cy - 2.5f,
                                 juce::Colour (0xff484b52), cx + dx + 2.5f, cy + dy + 2.5f, false);
     g.setGradientFill (shaft);
-    g.drawLine (cx, cy, cx + dx, cy + dy, 7.2f);
+    g.drawLine (cx, cy, cx + dx, cy + dy, 8.0f);
 
     juce::ColourGradient tip (juce::Colour (0xffffffff), cx + dx - 2.5f, cy + dy - 3.0f,
                               juce::Colour (0xff70747c), cx + dx + 2.5f, cy + dy + 3.0f, true);
     g.setGradientFill (tip);
-    g.fillEllipse (cx + dx - 5.6f, cy + dy - 5.6f, 11.2f, 11.2f);
+    g.fillEllipse (cx + dx - 6.2f, cy + dy - 6.2f, 12.4f, 12.4f);
 }
 
 void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<float> bounds) const
@@ -513,7 +513,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     // 4. Título centrado del compresor
     g.setColour (kOffWhite);
     g.setFont (juce::FontOptions (16.0f, juce::Font::bold));
-    g.drawText ("ADID  1176", 410, kTopBarH + 12, 240, 22, juce::Justification::centred);
+    g.drawText ("CLA  1176", 410, kTopBarH + 12, 240, 22, juce::Justification::centred);
 
     // 5. LED de encendido junto a la plaquita
     const bool active = !(processor.apvts.getRawParameterValue ("bypass")->load() > 0.5f);
