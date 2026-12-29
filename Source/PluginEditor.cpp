@@ -332,14 +332,12 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
 {
     const float corner = 24.0f;
 
-    // Sombra suave 3D alrededor de la carcasa redondeada (sin esquinas cuadradas)
-    for (int i = 6; i >= 1; --i)
-    {
-        const float exp  = (float) i * 4.5f;
-        const float yOff = (float) i * 3.4f;
-        g.setColour (juce::Colours::black.withAlpha (0.28f));
-        g.fillRoundedRectangle (bounds.expanded (exp * 0.45f, exp * 0.35f).translated (0.0f, yOff), corner);
-    }
+    // 1. Hueco mecanizado 3D SUMERGIDO en la placa (sin sombra exterior saliente)
+    //    Bisel inferior/derecho claro donde pega la luz y sombra profunda arriba/izquierda
+    juce::ColourGradient outerLip (juce::Colour (0xe6000000), bounds.getCentreX(), bounds.getY(),
+                                   juce::Colour (0x88525660), bounds.getCentreX(), bounds.getBottom(), false);
+    g.setGradientFill (outerLip);
+    g.drawRoundedRectangle (bounds.expanded (1.5f), corner + 1.5f, 2.6f);
 
     // Recorta el encaje exterior de vu-meter.png y tiñe el bisel plateado a NEGRO MATE
     juce::Path outerClip;
@@ -359,8 +357,28 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
                      crop.getX(), crop.getY(), crop.getWidth(), crop.getHeight());
 
         // Convierte la forma arqueada plateada/gris en NEGRO MATE manteniendo su relieve 3D sutil
-        g.setColour (juce::Colour (0xc408090c));
+        g.setColour (juce::Colour (0xc807080a));
         g.fillRoundedRectangle (bounds, corner);
+
+        // 2. Sombras interiores profundas para efecto SUMERGIDO hacia adentro del chasis
+        juce::ColourGradient topInset (juce::Colours::black.withAlpha (0.88f), bounds.getCentreX(), bounds.getY(),
+                                       juce::Colours::transparentBlack, bounds.getCentreX(), bounds.getY() + 26.0f, false);
+        g.setGradientFill (topInset);
+        g.fillRoundedRectangle (bounds, corner);
+
+        juce::ColourGradient leftInset (juce::Colours::black.withAlpha (0.62f), bounds.getX(), bounds.getCentreY(),
+                                        juce::Colours::transparentBlack, bounds.getX() + 18.0f, bounds.getCentreY(), false);
+        g.setGradientFill (leftInset);
+        g.fillRoundedRectangle (bounds, corner);
+
+        juce::ColourGradient rightInset (juce::Colours::black.withAlpha (0.55f), bounds.getRight(), bounds.getCentreY(),
+                                         juce::Colours::transparentBlack, bounds.getRight() - 16.0f, bounds.getCentreY(), false);
+        g.setGradientFill (rightInset);
+        g.fillRoundedRectangle (bounds, corner);
+
+        // Trazo oscuro interior hundido
+        g.setColour (juce::Colours::black.withAlpha (0.90f));
+        g.drawRoundedRectangle (bounds.reduced (0.8f), corner - 0.8f, 3.0f);
     }
 
     const juce::Rectangle<float> glass (
@@ -376,6 +394,12 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
         juce::ColourGradient warmRim (juce::Colour (0x24ffcf88), glass.getCentreX(), glass.getBottom() + 8.0f,
                                       juce::Colours::transparentBlack, glass.getCentreX(), glass.getY(), false);
         g.setGradientFill (warmRim);
+        g.fillRoundedRectangle (glass, 14.0f);
+
+        // Sombra extra interior sobre el borde superior del cristal para mayor profundidad
+        juce::ColourGradient glassTopShade (juce::Colours::black.withAlpha (0.65f), glass.getCentreX(), glass.getY(),
+                                            juce::Colours::transparentBlack, glass.getCentreX(), glass.getY() + 18.0f, false);
+        g.setGradientFill (glassTopShade);
         g.fillRoundedRectangle (glass, 14.0f);
     }
 
