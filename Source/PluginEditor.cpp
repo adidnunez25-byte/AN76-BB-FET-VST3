@@ -507,9 +507,9 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setColour (active ? juce::Colour (0xffff1a1a) : juce::Colour (0xff3a1010));
     g.fillEllipse (41.5f, (float) kTopBarH + 39.5f, 9.0f, 9.0f);
 
-    // 6. Escalas limpias con círculos huecos alrededor de INPUT y OUTPUT
-    drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(),   94.0f, true);
-    drawDotScale (g, outputKnob.getBounds().getCentre().toFloat(),   94.0f, true);
+    // 6. Escalas limpias con círculos huecos alrededor de INPUT y OUTPUT (-30%)
+    drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(),   70.0f, true);
+    drawDotScale (g, outputKnob.getBounds().getCentre().toFloat(),   70.0f, true);
     drawDotScale (g, bassKnob.getBounds().getCentre().toFloat(),    40.0f, false);
     drawDotScale (g, mixKnob.getBounds().getCentre().toFloat(),     36.0f, false);
     drawDotScale (g, attackKnob.getBounds().getCentre().toFloat(),  40.0f, false);
@@ -518,8 +518,8 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     // 7. Etiquetas de las dos perillas HERO
     g.setColour (kOffWhite);
     g.setFont (juce::FontOptions (21.0f, juce::Font::bold));
-    g.drawText ("INPUT",  inputKnob.getX() - 10,  kTopBarH + 244, inputKnob.getWidth() + 20,  24, juce::Justification::centred);
-    g.drawText ("OUTPUT", outputKnob.getX() - 10, kTopBarH + 244, outputKnob.getWidth() + 20, 24, juce::Justification::centred);
+    g.drawText ("INPUT",  inputKnob.getBounds().getCentreX() - 75,  kTopBarH + 234, 150, 24, juce::Justification::centred);
+    g.drawText ("OUTPUT", outputKnob.getBounds().getCentreX() - 75, kTopBarH + 234, 150, 24, juce::Justification::centred);
 
     // 8. Vúmetro central arqueado 3D en NEGRO MATE sin encaje ni esquinas cuadradas
     drawBlackMeter (g, { 344.0f, (float) kTopBarH + 44.0f, 316.0f, 206.0f });
@@ -649,9 +649,9 @@ void AN76FaceplateComponent::resized()
     bassKnob.setBounds (35, kTopBarH + 94, 74, 74);
     xfmrHit.setBounds  (34, kTopBarH + 272, 76, 56);
 
-    // Perillas principales ligeramente mas compactas y limpias (INPUT | 3D VU | OUTPUT)
-    inputKnob.setBounds  (170, kTopBarH + 80, 140, 140);
-    outputKnob.setBounds (692, kTopBarH + 80, 140, 140);
+    // Perillas principales INPUT y OUTPUT reducidas un 30% (140 -> 98) manteniendo el mismo centro
+    inputKnob.setBounds  (191, kTopBarH + 101, 98, 98);
+    outputKnob.setBounds (713, kTopBarH + 101, 98, 98);
 
     // Exact CLA-76 vertical RATIO push-button bank (20, 12, 8, 4, ALL)
     for (int i = 0; i < 5; ++i)
