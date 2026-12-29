@@ -29,11 +29,11 @@ public:
     std::function<void (float)> onScaleChanged;
 
 private:
-    void generateWrinkleTexture (int width, int height);
     void drawChromeToggle (juce::Graphics& g, float cx, float cy, bool isOn, bool vertical) const;
-    void drawBlackMeter (juce::Graphics& g, juce::Rectangle<float> bounds) const;
-    void drawLogoExactRed (juce::Graphics& g, juce::Rectangle<float> bounds) const;
-    void drawDotScale (juce::Graphics& g, juce::Point<float> c, float r, bool showNumbers) const;
+    void drawBlackMeter (juce::Graphics& g, juce::Rectangle<float> bounds, bool isBluey) const;
+    void drawBadge (juce::Graphics& g, juce::Rectangle<float> bounds) const;
+    void drawDotScale (juce::Graphics& g, juce::Point<float> c, float r, bool showNumbers, bool isBluey) const;
+    void drawPushButton (juce::Graphics& g, juce::Rectangle<int> b, bool active, bool isRed, bool isBluey) const;
 
     void styleKnob (juce::Slider& s, const juce::String& id, double defVal);
     void updateRadioVisuals();
@@ -46,41 +46,43 @@ private:
     juce::Image meterImage;
     juce::Image toggleBaseImage;
 
-    // ---- Main faceplate controls (exact BB Tubes positions) ----
-    juce::Slider sensKnob;     // Left top (-12..12)
-    juce::Slider bassKnob;     // Left mid (0..100 mapped to Bass Relief OFF/80/160/250)
-    juce::TextButton xfmrHit;  // Left bottom chrome toggle
+    // ---- Main faceplate controls ----
+    juce::Slider bassKnob;     // Left SC HPF (0..100)
+    juce::TextButton xfmrHit;  // Left bottom big chrome toggle (48x48)
 
-    juce::Slider inputKnob;    // Giant Left Hero (0..10) - INPUT
-    juce::Slider beastKnob;    // Giant Right Hero (0..10) - OUTPUT/GRIT
-    juce::TextButton typeHit;  // Chrome vertical toggle Type A / Type B
+    juce::Slider inputKnob;    // Giant Left Hero (INPUT 0..10)
+    juce::Slider beastKnob;    // Giant Right Hero (OUTPUT 0..10)
 
-    juce::Slider outKnob;      // Bottom center (-18..18 mapped to output/makeup or sens)
-    juce::Slider lowKnob;      // Right Tone top (LOW)
-    juce::Slider highKnob;     // Right Tone mid (HIGH)
-    juce::Slider mixKnob;      // Right bottom (Dry/Wet)
-
-    // ---- Slim Waves-style top utility bar ----
+    // CLA-76 Vertical RATIO push-button bank (20, 12, 8, 4, ALL)
     juce::TextButton ratioBtns[5];
+
+    // CLA-76 Vertical METER push-button bank (GR, IN, OUT, COMP OFF)
+    juce::TextButton vuGrBtn;
+    juce::TextButton vuInBtn;
+    juce::TextButton vuOutBtn;
+    juce::TextButton bypassBtn;
+    int vuMode = 0; // 0 = GR, 1 = IN, 2 = OUT
+
+    // Right TIMING bracket (big 3D ATTACK / RELEASE)
     juce::Slider attackKnob;
     juce::Slider releaseKnob;
-    juce::TextButton tonePosBtn { "POST" };
+
+    // Bottom bar (REVISION BLUEY / BLACKY, MIX, PRESETS, SIZE)
+    juce::TextButton revBlueyBtn  { "BLUEY" };
+    juce::TextButton revBlackyBtn { "BLACKY" };
+    juce::Slider mixKnob;
     juce::ComboBox presetBox;
-    juce::TextButton bypassBtn { "ACTIVE" };
 
     // Meter ballistics
-    float currentNeedleDeg = -44.0f;
+    float currentNeedleDeg = -42.0f;
     float displayedGrDb    = 0.0f;
+    int currentBassIdx     = 0;
 
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
 
-    std::unique_ptr<SliderAttachment> inputAtt, outputAtt, sensAtt, attackAtt, releaseAtt;
-    std::unique_ptr<SliderAttachment> lowAtt, highAtt, mixAtt;
+    std::unique_ptr<SliderAttachment> inputAtt, outputAtt, attackAtt, releaseAtt, mixAtt;
     std::unique_ptr<ButtonAttachment> xfmrAtt, bypassAtt;
-
-    // Helper mapping for continuous visual Bass Relief knob -> discrete parameter
-    int currentBassIdx = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AN76FaceplateComponent)
 };
@@ -95,8 +97,8 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    static constexpr int kBaseWidth  = 1060;
-    static constexpr int kBaseHeight = 414; // 34px sleek top bar + 380px exact BB Tubes faceplate
+    static constexpr int kBaseWidth  = 1100;
+    static constexpr int kBaseHeight = 420; // 376px faceplate + 44px CLA-76 bottom bar
 
 private:
     void timerCallback() override;
