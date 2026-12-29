@@ -117,7 +117,8 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
     styleKnob (inputKnob,   "hero",  5.0);
     styleKnob (outputKnob,  "hero",  5.0);
     styleKnob (bassKnob,    "small", 0.0);
-    styleKnob (mixKnob,     "small", 100.0);
+    // MIX oculto de la interfaz (siempre 100% compresor puro)
+    mixKnob.setVisible (false);
     styleKnob (attackKnob,  "small", 4.0);
     styleKnob (releaseKnob, "small", 5.0);
 
@@ -483,24 +484,9 @@ void AN76FaceplateComponent::drawBadge (juce::Graphics& g, juce::Rectangle<float
 {
     if (badgeImage.isValid())
     {
-        // Logo metálico cromado 3D solo, con sombra 3D real proyectada sobre el acero rugoso
-        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-
-        g.setColour (juce::Colours::black.withAlpha (0.60f));
-        g.drawImageWithin (badgeImage,
-                           (int) bounds.getX() + 3, (int) bounds.getY() + 5,
-                           (int) bounds.getWidth(), (int) bounds.getHeight(),
-                           juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize,
-                           true);
-
-        g.setColour (juce::Colours::black.withAlpha (0.85f));
-        g.drawImageWithin (badgeImage,
-                           (int) bounds.getX() + 1, (int) bounds.getY() + 2,
-                           (int) bounds.getWidth(), (int) bounds.getHeight(),
-                           juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize,
-                           true);
-
+        // Logo metálico cromado 3D solo, sin caja ni fondo rojo
         g.setOpacity (1.0f);
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
         g.drawImageWithin (badgeImage,
                            (int) bounds.getX(), (int) bounds.getY(),
                            (int) bounds.getWidth(), (int) bounds.getHeight(),
@@ -540,8 +526,8 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xffd8d8dc).withAlpha (0.80f));
     g.drawRoundedRectangle (plate.reduced (4.0f), 14.0f, 2.2f);
 
-    // 3. Logo metálico cromado 3D ADID (ligeramente más pequeño y con relieve 3D)
-    drawBadge (g, { 70.0f, (float) kTopBarH + 16.0f, 88.0f, 58.0f });
+    // 3. Logo metálico cromado 3D ADID (sin fondo rojo)
+    drawBadge (g, { 62.0f, (float) kTopBarH + 10.0f, 108.0f, 70.0f });
 
     // 4. LED indicador
     const bool active = !(processor.apvts.getRawParameterValue ("bypass")->load() > 0.5f);
@@ -554,7 +540,6 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(),   70.0f, true);
     drawDotScale (g, outputKnob.getBounds().getCentre().toFloat(),   70.0f, true);
     drawDotScale (g, bassKnob.getBounds().getCentre().toFloat(),    40.0f, false);
-    drawDotScale (g, mixKnob.getBounds().getCentre().toFloat(),     36.0f, false);
     drawDotScale (g, attackKnob.getBounds().getCentre().toFloat(),  40.0f, false);
     drawDotScale (g, releaseKnob.getBounds().getCentre().toFloat(), 40.0f, false);
 
@@ -620,21 +605,12 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("TRANSFORMER", 12, kTopBarH + 332, 120, 16, juce::Justification::centred);
 
-    // 11. Doble franja metálica roja horizontal a ambos lados de MIX (exacta a Magma BB Tubes)
+    // 11. Doble franja metálica roja horizontal continua (sin boton MIX)
     const float stripeY = (float) kTopBarH + 291.0f;
     g.setColour (kStripeRed);
-    g.fillRect (148.0f, stripeY - 3.0f, 326.0f, 4.5f);
-    g.fillRect (572.0f, stripeY - 3.0f, 350.0f, 4.5f);
+    g.fillRect (148.0f, stripeY - 3.0f, 774.0f, 4.5f);
     g.setColour (juce::Colour (0xff8a8e96).withAlpha (0.55f));
-    g.fillRect (148.0f, stripeY + 5.0f, 326.0f, 1.5f);
-    g.fillRect (572.0f, stripeY + 5.0f, 350.0f, 1.5f);
-
-    g.setColour (kOffWhite);
-    g.setFont (juce::FontOptions (10.5f, juce::Font::plain));
-    g.drawText ("Dry", 472, kTopBarH + 324, 28, 14, juce::Justification::centredLeft);
-    g.drawText ("Wet", 544, kTopBarH + 324, 28, 14, juce::Justification::centredRight);
-    g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
-    g.drawText ("MIX", 492, kTopBarH + 340, 60, 16, juce::Justification::centred);
+    g.fillRect (148.0f, stripeY + 5.0f, 774.0f, 1.5f);
 
     // 12. Bracket blanco redondeado TIMING (ATTACK + RELEASE grandes 3D)
     juce::Rectangle<float> timingBox { 940.0f, (float) kTopBarH + 44.0f, 102.0f, 266.0f };
@@ -677,11 +653,10 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setColour (juce::Colours::black.withAlpha (0.55f));
     g.drawText (titleText, titleRect.translated (2, 1), juce::Justification::centredRight);
 
-    // Acabado blanco hueso / crema suave vintage (estilo CLA-76)
-    juce::ColourGradient titleGrad (juce::Colour (0xfff4eee0), (float) titleRect.getCentreX(), (float) titleRect.getY() + 4.0f,
-                                    juce::Colour (0xffc9bfaa), (float) titleRect.getCentreX(), (float) titleRect.getBottom() - 6.0f, false);
-    titleGrad.addColour (0.48, juce::Colour (0xffebe3d0));
-    titleGrad.addColour (0.56, juce::Colour (0xffddd3be));
+    juce::ColourGradient titleGrad (juce::Colour (0xfffafafa), (float) titleRect.getCentreX(), (float) titleRect.getY() + 4.0f,
+                                    juce::Colour (0xff8c929c), (float) titleRect.getCentreX(), (float) titleRect.getBottom() - 6.0f, false);
+    titleGrad.addColour (0.48, juce::Colour (0xffe8eaef));
+    titleGrad.addColour (0.54, juce::Colour (0xffb6bcc6));
     g.setGradientFill (titleGrad);
     g.drawText (titleText, titleRect, juce::Justification::centredRight);
 }
@@ -705,8 +680,8 @@ void AN76FaceplateComponent::resized()
     for (int i = 0; i < 5; ++i)
         ratioBtns[i].setBounds (892, kTopBarH + 62 + i * 40, 30, 38);
 
-    // Bottom center MIX
-    mixKnob.setBounds (489, kTopBarH + 258, 66, 66);
+    // Bottom center MIX oculto
+    mixKnob.setBounds (0, 0, 0, 0);
 
     // Right TIMING bracket (ATTACK + RELEASE)
     attackKnob.setBounds  (954, kTopBarH + 62, 74, 74);
