@@ -30,10 +30,9 @@ public:
 
 private:
     void drawChromeToggle (juce::Graphics& g, float cx, float cy, bool isOn, bool vertical) const;
-    void drawBlackMeter (juce::Graphics& g, juce::Rectangle<float> bounds, bool isBluey) const;
+    void drawBlackMeter (juce::Graphics& g, juce::Rectangle<float> bounds) const;
     void drawBadge (juce::Graphics& g, juce::Rectangle<float> bounds) const;
-    void drawDotScale (juce::Graphics& g, juce::Point<float> c, float r, bool showNumbers, bool isBluey) const;
-    void drawPushButton (juce::Graphics& g, juce::Rectangle<int> b, bool active, bool isRed, bool isBluey) const;
+    void drawDotScale (juce::Graphics& g, juce::Point<float> c, float r, bool showNumbers) const;
 
     void styleKnob (juce::Slider& s, const juce::String& id, double defVal);
     void updateRadioVisuals();
@@ -46,34 +45,24 @@ private:
     juce::Image meterImage;
     juce::Image toggleBaseImage;
 
-    // ---- Main faceplate controls ----
-    juce::Slider bassKnob;     // Left SC HPF (0..100)
-    juce::TextButton xfmrHit;  // Left bottom big chrome toggle (48x48)
+    // ---- Main faceplate controls (exact Magma BB Tubes horizontal layout) ----
+    juce::Slider bassKnob;     // Left: SC HPF (0..100)
+    juce::TextButton xfmrHit;  // Left bottom: big chrome TRANSFORMER toggle
 
-    juce::Slider inputKnob;    // Giant Left Hero (INPUT 0..10)
-    juce::Slider beastKnob;    // Giant Right Hero (OUTPUT 0..10)
+    juce::Slider inputKnob;    // Left Hero: INPUT (0..10)
+    juce::Slider outputKnob;   // Right Hero: OUTPUT (0..10)
+    juce::TextButton revHit;   // Vertical chrome toggle: REV A / REV D
 
-    // CLA-76 Vertical RATIO push-button bank (20, 12, 8, 4, ALL)
+    juce::Slider mixKnob;      // Bottom center between red stripes: MIX (Dry/Wet)
+
+    juce::Slider attackKnob;   // Right TIMING bracket top: ATTACK
+    juce::Slider releaseKnob;  // Right TIMING bracket bottom: RELEASE
+
+    // ---- Slim top utility bar (only pure compressor controls) ----
     juce::TextButton ratioBtns[5];
-
-    // CLA-76 Vertical METER push-button bank (GR, IN, OUT, COMP OFF)
-    juce::TextButton vuGrBtn;
-    juce::TextButton vuInBtn;
-    juce::TextButton vuOutBtn;
-    juce::TextButton bypassBtn;
-    int vuMode = 0; // 0 = GR, 1 = IN, 2 = OUT
-
-    // Right TIMING bracket (big 3D ATTACK / RELEASE)
-    juce::Slider attackKnob;
-    juce::Slider releaseKnob;
-
-    // Bottom bar (REVISION BLUEY / BLACKY, MIX, PRESETS, SIZE)
-    juce::TextButton revBlueyBtn  { "BLUEY" };
-    juce::TextButton revBlackyBtn { "BLACKY" };
-    juce::Slider mixKnob;
     juce::ComboBox presetBox;
+    juce::TextButton bypassBtn { "ACTIVE" };
 
-    // Meter ballistics
     float currentNeedleDeg = -42.0f;
     float displayedGrDb    = 0.0f;
     int currentBassIdx     = 0;
@@ -97,8 +86,8 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    static constexpr int kBaseWidth  = 1100;
-    static constexpr int kBaseHeight = 420; // 376px faceplate + 44px CLA-76 bottom bar
+    static constexpr int kBaseWidth  = 1060;
+    static constexpr int kBaseHeight = 414; // 34px slim top bar + 380px exact Magma faceplate
 
 private:
     void timerCallback() override;
