@@ -7,9 +7,12 @@ class MagmaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     MagmaLookAndFeel();
+    void setKnobImage (const juce::Image& img) { knobImage = img; }
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height,
                            float sliderPosProportional, float rotaryStartAngle,
                            float rotaryEndAngle, juce::Slider&) override;
+private:
+    juce::Image knobImage;
 };
 
 class AN76FaceplateComponent : public juce::Component
@@ -39,7 +42,7 @@ private:
     MagmaLookAndFeel& laf;
 
     juce::Image wrinkleTex;
-    juce::Image redLogoImage;
+    juce::Image badgeImage;
 
     // ---- Main faceplate controls (exact BB Tubes positions) ----
     juce::Slider sensKnob;     // Left top (-12..12)
