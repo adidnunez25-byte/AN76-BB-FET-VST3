@@ -35,60 +35,47 @@ void MagmaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const float cx = x + width * 0.5f;
     const float cy = y + height * 0.5f;
     const bool isHero = (slider.getComponentID() == "hero");
-    const float r = size * 0.5f - (isHero ? 6.0f : 3.0f);
+    const bool isTiny = (slider.getComponentID() == "tiny");
+    const float r = size * 0.5f - (isHero ? 4.0f : (isTiny ? 1.0f : 2.5f));
 
-    // Sombra suave proyectada hacia abajo
-    g.setColour (juce::Colours::black.withAlpha (0.85f));
-    g.fillEllipse (cx - r - 2.0f, cy - r + (isHero ? 8.0f : 4.0f), (r + 2.0f) * 2.0f, (r + 2.0f) * 2.0f);
-
-    // Base oscura + borde metálico sutil
-    g.setColour (juce::Colour (0xff070708));
-    g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
-
-    juce::ColourGradient rimGrad (
-        juce::Colour (0xff52555c), cx - r * 0.4f, cy - r * 0.9f,
-        juce::Colour (0xff0a0a0c), cx + r * 0.5f, cy + r * 0.9f, false);
-    g.setGradientFill (rimGrad);
-    g.drawEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f, isHero ? 2.4f : 1.5f);
-
-    // Cuerpo principal piano-black esférico
-    const float innerR = r * 0.87f;
-    juce::ColourGradient bodyGrad (
-        juce::Colour (0xff2c2d31), cx - innerR * 0.3f, cy - innerR * 0.6f,
-        juce::Colour (0xff060607), cx + innerR * 0.4f, cy + innerR * 0.7f, true);
-    g.setGradientFill (bodyGrad);
-    g.fillEllipse (cx - innerR, cy - innerR, innerR * 2.0f, innerR * 2.0f);
-
-    // Reflejo cristalino curvo (exactamente como las perillas de BB Tubes)
+    // Sombra realista proyectada sobre la placa rugosa
+    const float shadowOff = isHero ? 8.0f : (isTiny ? 2.0f : 4.5f);
+    for (int i = 3; i >= 1; --i)
     {
-        juce::Graphics::ScopedSaveState ss (g);
-        juce::Path clipCircle;
-        clipCircle.addEllipse (cx - innerR, cy - innerR, innerR * 2.0f, innerR * 2.0f);
-        g.reduceClipRegion (clipCircle);
-
-        juce::Path spec;
-        spec.addEllipse (cx - innerR * 0.92f, cy - innerR * 1.10f, innerR * 1.65f, innerR * 1.05f);
-        juce::ColourGradient specGrad (
-            juce::Colours::white.withAlpha (isHero ? 0.34f : 0.28f), cx - innerR * 0.2f, cy - innerR * 0.85f,
-            juce::Colours::white.withAlpha (0.02f), cx, cy - innerR * 0.08f, false);
-        g.setGradientFill (specGrad);
-        g.fillPath (spec);
-
-        // Micro-brillo superior izquierdo
-        juce::ColourGradient hotSpot (
-            juce::Colours::white.withAlpha (isHero ? 0.42f : 0.32f), cx - innerR * 0.38f, cy - innerR * 0.56f,
-            juce::Colours::transparentWhite, cx + innerR * 0.10f, cy - innerR * 0.18f, true);
-        g.setGradientFill (hotSpot);
-        g.fillEllipse (cx - innerR * 0.70f, cy - innerR * 0.82f, innerR * 0.82f, innerR * 0.52f);
+        const float expand = (float) i * (isHero ? 3.5f : 1.8f);
+        g.setColour (juce::Colours::black.withAlpha (0.28f));
+        g.fillEllipse (cx - r - expand * 0.5f, cy - r + shadowOff * (0.4f + i * 0.25f),
+                       (r + expand * 0.5f) * 2.0f, (r + expand * 0.5f) * 2.0f);
     }
 
-    // Línea indicadora blanca afilada (sin aro de color)
+    // Perilla 3D fotorrealista piano-black (reflejo fijo mientras gira la aguja blanca)
+    if (knobImage.isValid())
+    {
+        g.setOpacity (1.0f);
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (knobImage,
+                     juce::Rectangle<float> (cx - r, cy - r, r * 2.0f, r * 2.0f),
+                     juce::RectanglePlacement::centred);
+    }
+    else
+    {
+        g.setColour (juce::Colour (0xff121316));
+        g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
+    }
+
+    // Línea indicadora blanca afilada con micro-sombra grabada
+    const float innerR = r * 0.80f;
     const float angle = startAngle + sliderPos * (endAngle - startAngle);
-    const float lineW = isHero ? 3.2f : 2.1f;
-    const float lineLen = innerR * (isHero ? 0.78f : 0.76f);
+    const float lineW = isHero ? 3.2f : (isTiny ? 1.6f : 2.2f);
+    const float lineLen = innerR * (isHero ? 0.80f : 0.78f);
+
     juce::Path needle;
     needle.addRoundedRectangle (-lineW * 0.5f, -innerR + 2.0f, lineW, lineLen, 1.0f);
-    g.setColour (juce::Colour (0xfff2f2f4));
+
+    g.setColour (juce::Colours::black.withAlpha (0.75f));
+    g.fillPath (needle, juce::AffineTransform::rotation (angle).translated (cx + 1.0f, cy + 1.4f));
+
+    g.setColour (juce::Colour (0xfff4f4f6));
     g.fillPath (needle, juce::AffineTransform::rotation (angle).translated (cx, cy));
 }
 
@@ -100,25 +87,13 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
 {
     setLookAndFeel (&laf);
 
-    generateWrinkleTexture (AN76BBFETAudioProcessorEditor::kBaseWidth,
-                            AN76BBFETAudioProcessorEditor::kBaseHeight - kTopBarH);
-
-    // Cargar logo ADID exacto y tintarlo en rojo exacto (#FF0000) conservando alfa
-    auto rawLogo = juce::ImageCache::getFromMemory (BinaryData::adidlogo_png, BinaryData::adidlogo_pngSize);
-    if (rawLogo.isValid())
-    {
-        redLogoImage = juce::Image (juce::Image::ARGB, rawLogo.getWidth(), rawLogo.getHeight(), true);
-        juce::Image::BitmapData srcData (rawLogo, juce::Image::BitmapData::readOnly);
-        juce::Image::BitmapData dstData (redLogoImage, juce::Image::BitmapData::writeOnly);
-
-        for (int y = 0; y < rawLogo.getHeight(); ++y)
-            for (int x = 0; x < rawLogo.getWidth(); ++x)
-            {
-                const auto a = srcData.getPixelColour (x, y).getAlpha();
-                if (a > 12)
-                    dstData.setPixelColour (x, y, kExactRed.withAlpha (a));
-            }
-    }
+    // Cargar assets fotorrealistas reales embebidos en BinaryData
+    wrinkleTex = juce::ImageCache::getFromMemory (BinaryData::faceplatewrinkle_jpg,
+                                                  BinaryData::faceplatewrinkle_jpgSize);
+    badgeImage = juce::ImageCache::getFromMemory (BinaryData::adidbadge_png,
+                                                  BinaryData::adidbadge_pngSize);
+    laf.setKnobImage (juce::ImageCache::getFromMemory (BinaryData::knob3d_png,
+                                                       BinaryData::knob3d_pngSize));
 
     // Hero Knobs (exactamente en la posición de BEAUTY y BEAST)
     styleKnob (inputKnob, "hero", 5.0);
@@ -473,10 +448,15 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
 
 void AN76FaceplateComponent::drawLogoExactRed (juce::Graphics& g, juce::Rectangle<float> bounds) const
 {
-    if (redLogoImage.isValid())
+    if (badgeImage.isValid())
     {
+        // Sombra suave debajo de la plaquita metálica roja para efecto 3D real
+        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.fillRoundedRectangle (bounds.reduced (4.0f, 8.0f).translated (0.0f, 4.0f), 10.0f);
+
         g.setOpacity (1.0f);
-        g.drawImageWithin (redLogoImage,
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImageWithin (badgeImage,
                            (int) bounds.getX(), (int) bounds.getY(),
                            (int) bounds.getWidth(), (int) bounds.getHeight(),
                            juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize);
@@ -498,19 +478,24 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.drawText ("REL", 336, 0, 26, kTopBarH, juce::Justification::centredRight);
     g.drawText ("SIZE", scaleBox.getX() - 32, 0, 28, kTopBarH, juce::Justification::centredRight);
 
-    // 2. Placa negra rugosa wrinkle-coat (exacta a la captura de BB Tubes)
+    // 2. Placa negra rugosa wrinkle-coat fotorrealista (exacta a la captura de BB Tubes)
     juce::Rectangle<float> plate { 0.0f, (float) kTopBarH, (float) getWidth(), (float) (getHeight() - kTopBarH) };
     if (wrinkleTex.isValid())
-        g.drawImageAt (wrinkleTex, 0, kTopBarH);
+    {
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (wrinkleTex, plate, juce::RectanglePlacement::stretchToFit);
+    }
     else
+    {
         g.fillRect (plate);
+    }
 
     // Marco metálico blanco/plateado redondeado exterior
     g.setColour (juce::Colour (0xffd8d8dc).withAlpha (0.75f));
     g.drawRoundedRectangle (plate.reduced (4.0f), 14.0f, 2.2f);
 
-    // 3. Logo ADID en rojo exacto (#FF0000) en la posición exacta del escudo MAGMA
-    drawLogoExactRed (g, { 114.0f, (float) kTopBarH + 14.0f, 84.0f, 62.0f });
+    // 3. Plaquita metálica roja hexagonal con el logo ADID blanco puro (posición exacta de MAGMA)
+    drawLogoExactRed (g, { 98.0f, (float) kTopBarH + 16.0f, 118.0f, 56.0f });
 
     // 4. Título centrado superior (donde dice "BB TUBES")
     g.setColour (kOffWhite);
