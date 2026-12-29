@@ -356,8 +356,12 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
                      (int) bounds.getWidth(), (int) bounds.getHeight(),
                      crop.getX(), crop.getY(), crop.getWidth(), crop.getHeight());
 
-        // Convierte la forma arqueada plateada/gris en NEGRO MATE manteniendo su relieve 3D sutil
-        g.setColour (juce::Colour (0xc807080a));
+        // Acabado negro METALICO anodizado (conserva el relieve 3D con brillo sutil metalico)
+        juce::ColourGradient blackMetal (juce::Colour (0x8c1b1e24), bounds.getX(), bounds.getY(),
+                                         juce::Colour (0xc4060709), bounds.getRight(), bounds.getBottom(), false);
+        blackMetal.addColour (0.30, juce::Colour (0x6e2a2f38));
+        blackMetal.addColour (0.58, juce::Colour (0xa80c0d10));
+        g.setGradientFill (blackMetal);
         g.fillRoundedRectangle (bounds, corner);
 
         // 2. Sombras interiores profundas para efecto SUMERGIDO hacia adentro del chasis
