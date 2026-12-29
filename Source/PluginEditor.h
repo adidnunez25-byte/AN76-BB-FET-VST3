@@ -44,6 +44,8 @@ private:
     juce::Image badgeImage;
     juce::Image meterImage;
     juce::Image toggleBaseImage;
+    juce::Image ratioOffImage;
+    juce::Image ratioOnImage;
 
     // ---- Main faceplate controls (exact Magma BB Tubes horizontal layout) ----
     juce::Slider bassKnob;     // Left: SC HPF (0..100)
