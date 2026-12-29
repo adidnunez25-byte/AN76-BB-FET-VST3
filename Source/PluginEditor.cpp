@@ -101,6 +101,10 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
                                                   BinaryData::vumeter_pngSize);
     toggleBaseImage = juce::ImageCache::getFromMemory (BinaryData::togglebase_png,
                                                        BinaryData::togglebase_pngSize);
+    ratioOffImage = juce::ImageCache::getFromMemory (BinaryData::ratiobtnoff_png,
+                                                     BinaryData::ratiobtnoff_pngSize);
+    ratioOnImage  = juce::ImageCache::getFromMemory (BinaryData::ratiobtnon_png,
+                                                     BinaryData::ratiobtnon_pngSize);
     laf.setKnobImage (juce::ImageCache::getFromMemory (BinaryData::knob3d_png,
                                                        BinaryData::knob3d_pngSize));
 
@@ -427,8 +431,7 @@ void AN76FaceplateComponent::drawBadge (juce::Graphics& g, juce::Rectangle<float
 {
     if (badgeImage.isValid())
     {
-        g.setColour (juce::Colours::black.withAlpha (0.62f));
-        g.fillRoundedRectangle (bounds.reduced (3.0f, 6.0f).translated (0.0f, 4.5f), 10.0f);
+        // Logo metálico cromado 3D solo, sin caja ni fondo rojo
         g.setOpacity (1.0f);
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
         g.drawImageWithin (badgeImage,
@@ -471,7 +474,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.drawRoundedRectangle (plate.reduced (4.0f), 14.0f, 2.2f);
 
     // 3. Placa roja metálica cromada con logo ADID blanco (posición exacta de MAGMA)
-    drawBadge (g, { 64.0f, (float) kTopBarH + 14.0f, 120.0f, 56.0f });
+    drawBadge (g, { 62.0f, (float) kTopBarH + 10.0f, 108.0f, 70.0f });
 
     // 4. Título centrado CLA 1176 (posición exacta de BB TUBES)
     g.setColour (kOffWhite);
@@ -516,23 +519,17 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     {
         const bool isActive = (ratioIdx == kRatioParamMap[i]);
         auto rb = ratioBtns[i].getBounds().toFloat().reduced (2.0f);
-        if (isActive)
+        const auto& btnImg = isActive ? ratioOnImage : ratioOffImage;
+        if (btnImg.isValid())
         {
-            juce::ColourGradient actGrad (juce::Colour (0xfff4f4f6), rb.getCentreX(), rb.getY(),
-                                          juce::Colour (0xffc8c8ce), rb.getCentreX(), rb.getBottom(), false);
-            g.setGradientFill (actGrad);
-            g.fillRoundedRectangle (rb, 2.5f);
-            g.setColour (juce::Colours::white.withAlpha (0.85f));
-            g.drawRoundedRectangle (rb, 2.5f, 1.0f);
+            g.setOpacity (1.0f);
+            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+            g.drawImage (btnImg, rb, juce::RectanglePlacement::stretchToFit);
         }
         else
         {
-            juce::ColourGradient offGrad (juce::Colour (0xff3a3c42), rb.getCentreX(), rb.getY(),
-                                          juce::Colour (0xff18191c), rb.getCentreX(), rb.getBottom(), false);
-            g.setGradientFill (offGrad);
+            g.setColour (isActive ? juce::Colour (0xffe8e8ec) : juce::Colour (0xff26272b));
             g.fillRoundedRectangle (rb, 2.5f);
-            g.setColour (juce::Colours::white.withAlpha (0.18f));
-            g.drawRoundedRectangle (rb, 2.5f, 0.9f);
         }
 
         g.setColour (isActive ? juce::Colour (0xff3b82f6) : kOffWhite);
