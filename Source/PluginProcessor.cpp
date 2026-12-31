@@ -332,10 +332,10 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         return;
     }
 
-    // Parametros del nucleo de compresion de estudio (transparente, sin ruido ni coloracion forzada)
+    // Parametros del nucleo de compresion de estudio (alta potencia CLA-76, cero ruido ni coloracion forzada)
     static constexpr float kRatios[] = { 4.0f, 8.0f, 12.0f, 20.0f, 28.0f };
-    static constexpr float kThresh[] = { -16.0f, -18.0f, -20.0f, -22.0f, -25.0f };
-    static constexpr float kKnees[]  = { 6.0f, 6.0f, 5.0f, 4.0f, 6.0f };
+    static constexpr float kThresh[] = { -19.0f, -21.0f, -23.0f, -25.0f, -28.0f };
+    static constexpr float kKnees[]  = { 5.0f, 4.5f, 4.0f, 3.5f, 4.5f };
 
     const int ri = juce::jlimit (0, 4, ratioIdx);
     const bool isAllButtons = (ri == 4);
@@ -353,16 +353,16 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     const float relSec  = 1.2f * std::pow (0.10f / 1.2f, relNorm);
     const float relCoeff = std::exp (-1.0f / (float) (currentSampleRate * juce::jmax (0.08f, relSec)));
 
-    // Gain-staging limpio: INPUT empuja el detector sidechain; OUTPUT ajusta volumen con total pureza
+    // Gain-staging limpio y potente estilo CLA-76: INPUT empuja con fuerza (-5.7 a +32.3 dB); OUTPUT ajusta volumen puro
     sensSmoothed.setTargetValue (juce::Decibels::decibelsToGain (sensDb));
-    driveSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((inputKnob - 2.0f) * 2.5f));
+    driveSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((inputKnob - 1.5f) * 3.8f));
     outputSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((outputKnob - 5.0f) * 3.0f));
     mixSmoothed.setTargetValue (mixNorm);
     xfmrMixSmoothed.setTargetValue (useXfmr ? 1.0f : 0.0f);
 
-    // Coeficientes del detector hibrido RMS (12 ms) + Peak amortiguado (25 ms) para cero IMD en voces y bajos
-    const float rmsCoeff      = std::exp (-1.0f / (float) (currentSampleRate * 0.012));
-    const float peakRelCoeff  = std::exp (-1.0f / (float) (currentSampleRate * 0.025));
+    // Coeficientes del detector hibrido RMS (10 ms) + Peak amortiguado (22 ms) para potencia y cero IMD
+    const float rmsCoeff      = std::exp (-1.0f / (float) (currentSampleRate * 0.010));
+    const float peakRelCoeff  = std::exp (-1.0f / (float) (currentSampleRate * 0.022));
 
     // Limitador de seguridad transparente: umbral -0.5 dBFS, release suave de 80 ms
     const float limCeiling    = juce::Decibels::decibelsToGain (-0.5f);
@@ -411,8 +411,8 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         peakEnv = (instPeak > peakEnv) ? instPeak : (instPeak + peakRelCoeff * (peakEnv - instPeak));
         if (peakEnv < 1.0e-7f) peakEnv = 0.0f;
 
-        // Mezcla balanceada: 70% RMS (natural y transparente) + 30% pico amortiguado (control de transientes)
-        const float detLevel = 0.70f * rmsLevel + 0.30f * peakEnv;
+        // Mezcla balanceada: 55% RMS (natural) + 45% pico amortiguado (mas pegada y respuesta agresiva sin IMD)
+        const float detLevel = 0.55f * rmsLevel + 0.45f * peakEnv;
         const float levelDb  = detLevel > 1.0e-6f ? juce::Decibels::gainToDecibels (detLevel) : -120.0f;
 
         // Curva de compresion soft-knee limpia y musical
@@ -429,7 +429,7 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         }
 
         if (isAllButtons)
-            targetGr = juce::jmin (24.0f, targetGr * 1.12f);
+            targetGr = juce::jmin (32.0f, targetGr * 1.25f);
 
         // Balistica Attack / Release suave (una sola etapa -> transientes naturales, cero bombeo artificial)
         const float coeff = (targetGr > envDb) ? atkCoeff : relCoeff;
