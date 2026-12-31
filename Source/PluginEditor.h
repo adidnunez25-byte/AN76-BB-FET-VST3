@@ -42,6 +42,9 @@ private:
     MagmaLookAndFeel& laf;
 
     juce::Image wrinkleTex;
+    juce::Image steelTex;
+    juce::Image silverTex;
+    int currentSkin = 2; // 0 = Negro, 1 = Acero, 2 = Plata (default!)
     juce::Image badgeImage;
     juce::Image meterImage;
     juce::Image toggleBaseImage;
@@ -66,6 +69,7 @@ private:
     juce::TextButton meterBtns[4]; // GR / +8 / +4 / OFF (replaces SC HPF)
     int meterMode = 0;             // 0=GR, 1=+8, 2=+4, 3=OFF
     juce::ComboBox presetBox;
+    juce::ComboBox skinBox;
     juce::TextButton bypassBtn { "ACTIVE" };
 
     float currentNeedleDeg = -42.0f;
