@@ -492,13 +492,24 @@ void AN76FaceplateComponent::drawBadge (juce::Graphics& g, juce::Rectangle<float
 {
     if (badgeImage.isValid())
     {
-        // Logo metálico cromado 3D solo, sin caja ni fondo rojo
-        g.setOpacity (1.0f);
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-        g.drawImageWithin (badgeImage,
-                           (int) bounds.getX(), (int) bounds.getY(),
-                           (int) bounds.getWidth(), (int) bounds.getHeight(),
-                           juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize);
+
+        // Sombra 3D realista en capas (despegada del panel negro rugoso)
+        auto target = juce::RectanglePlacement (juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize)
+                          .appliedTo (badgeImage.getBounds().toFloat(), bounds);
+
+        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.drawImage (badgeImage, target.translated (2.0f, 3.5f), juce::RectanglePlacement::stretchToFit, true);
+        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.drawImage (badgeImage, target.translated (3.5f, 5.5f), juce::RectanglePlacement::stretchToFit, true);
+
+        // Bisel metálico superior sutil para efecto 3D real
+        g.setColour (juce::Colours::white.withAlpha (0.28f));
+        g.drawImage (badgeImage, target.translated (-0.6f, -0.8f), juce::RectanglePlacement::stretchToFit, true);
+
+        // Logo cromado 3D principal
+        g.setOpacity (1.0f);
+        g.drawImage (badgeImage, target, juce::RectanglePlacement::stretchToFit, false);
     }
 }
 
@@ -534,8 +545,8 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xffd8d8dc).withAlpha (0.80f));
     g.drawRoundedRectangle (plate.reduced (4.0f), 14.0f, 2.2f);
 
-    // 3. Logo metálico cromado 3D ADID (sin fondo rojo)
-    drawBadge (g, { 62.0f, (float) kTopBarH + 10.0f, 108.0f, 70.0f });
+    // 3. Logo metálico cromado 3D ADID (un poco más pequeño y con relieve 3D real)
+    drawBadge (g, { 68.0f, (float) kTopBarH + 16.0f, 88.0f, 56.0f });
 
     // 4. LED indicador
     const bool active = !(processor.apvts.getRawParameterValue ("bypass")->load() > 0.5f);
@@ -544,17 +555,17 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setColour (active ? juce::Colour (0xffff1a1a) : juce::Colour (0xff3a1010));
     g.fillEllipse (41.5f, (float) kTopBarH + 39.5f, 9.0f, 9.0f);
 
-    // 6. Escalas limpias con círculos huecos alrededor de INPUT y OUTPUT (-30%)
-    drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(),   70.0f, true);
-    drawDotScale (g, outputKnob.getBounds().getCentre().toFloat(),   70.0f, true);
-    drawDotScale (g, attackKnob.getBounds().getCentre().toFloat(),  40.0f, false);
-    drawDotScale (g, releaseKnob.getBounds().getCentre().toFloat(), 40.0f, false);
+    // 6. Escalas limpias con círculos huecos alrededor de INPUT, OUTPUT, ATTACK y RELEASE ampliadas
+    drawDotScale (g, inputKnob.getBounds().getCentre().toFloat(),   86.0f, true);
+    drawDotScale (g, outputKnob.getBounds().getCentre().toFloat(),   86.0f, true);
+    drawDotScale (g, attackKnob.getBounds().getCentre().toFloat(),  47.0f, false);
+    drawDotScale (g, releaseKnob.getBounds().getCentre().toFloat(), 47.0f, false);
 
     // 7. Etiquetas de las dos perillas HERO
     g.setColour (kOffWhite);
     g.setFont (juce::FontOptions (21.0f, juce::Font::bold));
-    g.drawText ("INPUT",  inputKnob.getBounds().getCentreX() - 75,  kTopBarH + 224, 150, 24, juce::Justification::centred);
-    g.drawText ("OUTPUT", outputKnob.getBounds().getCentreX() - 75, kTopBarH + 224, 150, 24, juce::Justification::centred);
+    g.drawText ("INPUT",  inputKnob.getBounds().getCentreX() - 75,  kTopBarH + 236, 150, 24, juce::Justification::centred);
+    g.drawText ("OUTPUT", outputKnob.getBounds().getCentreX() - 75, kTopBarH + 236, 150, 24, juce::Justification::centred);
 
     // 8. Vúmetro central arqueado 3D sumergido negro metálico — llena todo el centro sin hueco
     drawBlackMeter (g, { 326.0f, (float) kTopBarH + 12.0f, 350.0f, 238.0f });
@@ -568,7 +579,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.drawText ("RATIO", 864, kTopBarH + 40, 62, 16, juce::Justification::centred);
 
     g.setColour (juce::Colour (0xff060608));
-    g.fillRoundedRectangle (890.0f, (float) kTopBarH + 60.0f, 34.0f, 206.0f, 4.0f);
+    g.fillRoundedRectangle (886.0f, (float) kTopBarH + 60.0f, 42.0f, 206.0f, 4.0f);
     for (int i = 0; i < 5; ++i)
     {
         const bool isActive = (ratioIdx == kRatioParamMap[i]);
@@ -602,7 +613,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.drawText ("METER", 22, kTopBarH + 74, 80, 16, juce::Justification::centred);
 
     g.setColour (juce::Colour (0xff060608));
-    g.fillRoundedRectangle (36.0f, (float) kTopBarH + 94.0f, 34.0f, 166.0f, 4.0f);
+    g.fillRoundedRectangle (28.0f, (float) kTopBarH + 94.0f, 42.0f, 166.0f, 4.0f);
     for (int i = 0; i < 4; ++i)
     {
         const bool isActive = (meterMode == i);
@@ -713,23 +724,23 @@ void AN76FaceplateComponent::resized()
     // Left column: vertical METER bank (GR / +8 / +4 / OFF) + big chrome TRANSFORMER toggle
     bassKnob.setBounds (0, 0, 0, 0);
     for (int i = 0; i < 4; ++i)
-        meterBtns[i].setBounds (38, kTopBarH + 96 + i * 40, 30, 38);
+        meterBtns[i].setBounds (30, kTopBarH + 96 + i * 40, 38, 38);
     xfmrHit.setBounds  (34, kTopBarH + 272, 76, 56);
 
-    // Perillas principales INPUT y OUTPUT reducidas un 30% (98x98) centradas junto al vúmetro ampliado
-    inputKnob.setBounds  (186, kTopBarH + 92, 98, 98);
-    outputKnob.setBounds (718, kTopBarH + 92, 98, 98);
+    // Perillas principales INPUT y OUTPUT grandes (144x144, >2x area visual) estilo Waves CLA-76
+    inputKnob.setBounds  (152, kTopBarH + 62, 144, 144);
+    outputKnob.setBounds (696, kTopBarH + 62, 144, 144);
 
-    // Exact CLA-76 vertical RATIO push-button bank (20, 12, 8, 4, ALL)
+    // Exact CLA-76 vertical RATIO push-button bank (20, 12, 8, 4, ALL) más ancho y táctil
     for (int i = 0; i < 5; ++i)
-        ratioBtns[i].setBounds (892, kTopBarH + 62 + i * 40, 30, 38);
+        ratioBtns[i].setBounds (888, kTopBarH + 62 + i * 40, 38, 38);
 
     // Bottom center MIX oculto
     mixKnob.setBounds (0, 0, 0, 0);
 
-    // Right TIMING bracket (ATTACK + RELEASE)
-    attackKnob.setBounds  (954, kTopBarH + 62, 74, 74);
-    releaseKnob.setBounds (954, kTopBarH + 188, 74, 74);
+    // Right TIMING bracket (ATTACK + RELEASE ampliados 88x88)
+    attackKnob.setBounds  (947, kTopBarH + 54, 88, 88);
+    releaseKnob.setBounds (947, kTopBarH + 180, 88, 88);
 }
 
 // ============================================================================
