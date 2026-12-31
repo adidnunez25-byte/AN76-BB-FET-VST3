@@ -38,6 +38,8 @@ juce_add_binary_data(AN76Assets
         Resources/adid-badge.png
         Resources/knob-3d.png
         Resources/faceplate-wrinkle.jpg
+        Resources/faceplate-steel.jpg
+        Resources/faceplate-silver.jpg
         Resources/vu-meter.png
         Resources/toggle-base.png
         Resources/ratio-btn-off.png
