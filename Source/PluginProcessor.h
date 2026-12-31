@@ -55,9 +55,13 @@ private:
 
     double currentSampleRate = 44100.0;
 
-    // Detector de envolvente estéreo enlazado (tipo 1176 FET)
-    float envDb  = -60.0f;
-    float detEnv = 0.0f;
+    // Detector de envolvente estéreo enlazado (híbrido RMS + pico amortiguado, sin IMD)
+    float envDb   = 0.0f;
+    float rmsSq   = 0.0f;
+    float peakEnv = 0.0f;
+
+    // Limitador de seguridad transparente (elimina clipping digital duro)
+    float limEnv  = 1.0f;
 
     // Filtros sidechain (Bass Relief HPF)
     juce::dsp::IIR::Filter<float> scFilterL, scFilterR;
@@ -66,7 +70,7 @@ private:
     juce::dsp::IIR::Filter<float> lowShelfL, lowShelfR;
     juce::dsp::IIR::Filter<float> highShelfL, highShelfR;
 
-    // Transformador (peso en graves-medios y brillo suave)
+    // Transformador (coloración analógica muy sutil y opcional)
     juce::dsp::IIR::Filter<float> xfmrLowL, xfmrLowR;
     juce::dsp::IIR::Filter<float> xfmrHighL, xfmrHighR;
 
@@ -76,11 +80,13 @@ private:
     float lastHighDb = -999.0f;
     int   lastRev    = -1;
 
-    // Suavizado de ganancias
+    // Suavizado de ganancias y conmutadores (cero clics / zipper noise)
     juce::SmoothedValue<float> sensSmoothed;
     juce::SmoothedValue<float> driveSmoothed;
     juce::SmoothedValue<float> outputSmoothed;
     juce::SmoothedValue<float> mixSmoothed;
+    juce::SmoothedValue<float> xfmrMixSmoothed;
+    juce::SmoothedValue<float> bypassMixSmoothed;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AN76BBFETAudioProcessor)
 };
