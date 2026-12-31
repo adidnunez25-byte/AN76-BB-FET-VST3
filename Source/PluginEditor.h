@@ -31,6 +31,7 @@ public:
 private:
     void drawChromeToggle (juce::Graphics& g, float cx, float cy, bool isOn, bool vertical) const;
     void drawBlackMeter (juce::Graphics& g, juce::Rectangle<float> bounds) const;
+    void drawBottomLedBar (juce::Graphics& g, juce::Rectangle<float> bounds) const;
     void drawBadge (juce::Graphics& g, juce::Rectangle<float> bounds) const;
     void drawDotScale (juce::Graphics& g, juce::Point<float> c, float r, bool showNumbers) const;
 
@@ -69,6 +70,9 @@ private:
 
     float currentNeedleDeg = -42.0f;
     float displayedGrDb    = 0.0f;
+    float ledLevelDb       = -60.0f;
+    float ledPeakDb        = -60.0f;
+    int   ledPeakHoldTicks = 0;
     int currentBassIdx     = 0;
 
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
