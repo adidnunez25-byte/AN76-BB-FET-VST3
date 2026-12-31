@@ -86,6 +86,10 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
 
     wrinkleTex = juce::ImageCache::getFromMemory (BinaryData::faceplatewrinkle_jpg,
                                                   BinaryData::faceplatewrinkle_jpgSize);
+    steelTex   = juce::ImageCache::getFromMemory (BinaryData::faceplatesteel_jpg,
+                                                  BinaryData::faceplatesteel_jpgSize);
+    silverTex  = juce::ImageCache::getFromMemory (BinaryData::faceplatesilver_jpg,
+                                                  BinaryData::faceplatesilver_jpgSize);
     badgeImage = juce::ImageCache::getFromMemory (BinaryData::adidbadge_png,
                                                   BinaryData::adidbadge_pngSize);
     meterImage = juce::ImageCache::getFromMemory (BinaryData::vumeter_png,
@@ -169,6 +173,17 @@ AN76FaceplateComponent::AN76FaceplateComponent (AN76BBFETAudioProcessor& p, Magm
         repaint();
     };
     addAndMakeVisible (presetBox);
+
+    skinBox.addItem ("Skin: Negro", 1);
+    skinBox.addItem ("Skin: Acero", 2);
+    skinBox.addItem ("Skin: Plata", 3);
+    skinBox.setSelectedId (3, juce::dontSendNotification);
+    skinBox.onChange = [this]
+    {
+        currentSkin = juce::jlimit (0, 2, skinBox.getSelectedId() - 1);
+        repaint();
+    };
+    addAndMakeVisible (skinBox);
 
     scaleBox.addItem ("100%", 100);
     scaleBox.addItem ("125%", 125);
@@ -284,6 +299,9 @@ void AN76FaceplateComponent::updateMeters()
 
 void AN76FaceplateComponent::drawDotScale (juce::Graphics& g, juce::Point<float> c, float r, bool showNumbers) const
 {
+    const bool isLightSkin = (currentSkin == 2);
+    const juce::Colour numCol = isLightSkin ? juce::Colour (0xff12141a) : kOffWhite;
+    const juce::Colour dotCol = isLightSkin ? juce::Colour (0xff262932) : kDimWhite;
     const float start = juce::degreesToRadians (-135.0f);
     const float end   = juce::degreesToRadians (135.0f);
     const int dots = showNumbers ? 21 : 17;
@@ -299,19 +317,19 @@ void AN76FaceplateComponent::drawDotScale (juce::Graphics& g, juce::Point<float>
         {
             if (i % 2 == 0)
             {
-                g.setColour (kOffWhite);
+                g.setColour (numCol);
                 g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
                 g.drawText (juce::String (i / 2), (int) px - 14, (int) py - 8, 28, 16, juce::Justification::centred);
             }
             else
             {
-                g.setColour (kOffWhite.withAlpha (0.88f));
+                g.setColour (numCol.withAlpha (0.88f));
                 g.drawEllipse (px - 2.3f, py - 2.3f, 4.6f, 4.6f, 1.3f);
             }
         }
         else
         {
-            g.setColour (kDimWhite);
+            g.setColour (dotCol);
             g.fillEllipse (px - 1.2f, py - 1.2f, 2.4f, 2.4f);
         }
     }
@@ -559,7 +577,7 @@ void AN76FaceplateComponent::drawBottomLedBar (juce::Graphics& g, juce::Rectangl
     // Escala de decibelios debajo de la barra LED
     static constexpr const char* kDbLbls[] = { "-36", "-24", "-12", "-6", "-3", "0 dB" };
     static constexpr float kDbPos[]        = { 0.0f, 0.333f, 0.667f, 0.833f, 0.917f, 1.0f };
-    g.setColour (kOffWhite.withAlpha (0.72f));
+    g.setColour ((currentSkin == 2) ? juce::Colour (0xff12141a) : kOffWhite.withAlpha (0.72f));
     g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
     for (int i = 0; i < 6; ++i)
     {
@@ -605,24 +623,32 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
     g.drawText ("SIZE", scaleBox.getX() - 32, 0, 28, kTopBarH, juce::Justification::centredRight);
 
-    // 2. Placa negra rugosa wrinkle-coat fotorrealista (exacta a Magma BB Tubes)
+    // 2. Skin seleccionable: 0 = Negro rugoso, 1 = Acero cepillado, 2 = Plata rugosa metálica
+    const bool isLightSkin = (currentSkin == 2);
+    const juce::Colour labelCol    = isLightSkin ? juce::Colour (0xff12141a) : kOffWhite;
+    const juce::Colour subLabelCol = isLightSkin ? juce::Colour (0xff2c303a) : kDimWhite;
+
     juce::Rectangle<float> plate { 0.0f, (float) kTopBarH, (float) getWidth(), (float) (getHeight() - kTopBarH) };
-    if (wrinkleTex.isValid())
+    const juce::Image& activeTex = (currentSkin == 1) ? steelTex
+                                 : (currentSkin == 2) ? silverTex
+                                                      : wrinkleTex;
+    if (activeTex.isValid())
     {
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-        g.drawImage (wrinkleTex, plate, juce::RectanglePlacement::stretchToFit);
+        g.drawImage (activeTex, plate, juce::RectanglePlacement::stretchToFit);
     }
     else
     {
         g.fillRect (plate);
     }
 
-    juce::ColourGradient topSheen (juce::Colours::white.withAlpha (0.07f), plate.getCentreX(), plate.getY(),
+    juce::ColourGradient topSheen (juce::Colours::white.withAlpha (isLightSkin ? 0.14f : 0.07f), plate.getCentreX(), plate.getY(),
                                    juce::Colours::transparentWhite, plate.getCentreX(), plate.getY() + 72.0f, false);
     g.setGradientFill (topSheen);
     g.fillRect (plate.withHeight (72.0f));
 
-    g.setColour (juce::Colour (0xffd8d8dc).withAlpha (0.80f));
+    g.setColour (isLightSkin ? juce::Colour (0xff2a2d34).withAlpha (0.85f)
+                             : juce::Colour (0xffd8d8dc).withAlpha (0.80f));
     g.drawRoundedRectangle (plate.reduced (4.0f), 14.0f, 2.2f);
 
     // 3. Logo metálico cromado 3D ADID (un poco más pequeño y con relieve 3D real)
@@ -642,7 +668,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     drawDotScale (g, releaseKnob.getBounds().getCentre().toFloat(), 47.0f, false);
 
     // 7. Etiquetas de las dos perillas HERO
-    g.setColour (kOffWhite);
+    g.setColour (labelCol);
     g.setFont (juce::FontOptions (21.0f, juce::Font::bold));
     g.drawText ("INPUT",  inputKnob.getBounds().getCentreX() - 75,  kTopBarH + 236, 150, 24, juce::Justification::centred);
     g.drawText ("OUTPUT", outputKnob.getBounds().getCentreX() - 75, kTopBarH + 236, 150, 24, juce::Justification::centred);
@@ -654,7 +680,7 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     const int ratioIdx = (int) processor.apvts.getRawParameterValue ("ratio")->load();
     static constexpr const char* kRatioLbls[5] = { "20", "12", "8", "4", "ALL" };
     static constexpr int kRatioParamMap[5]     = { 3, 2, 1, 0, 4 };
-    g.setColour (kOffWhite);
+    g.setColour (labelCol);
     g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
     g.drawText ("RATIO", 864, kTopBarH + 40, 62, 16, juce::Justification::centred);
 
@@ -681,14 +707,14 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
             g.fillRoundedRectangle (rb, 2.5f);
         }
 
-        g.setColour (isActive ? juce::Colour (0xff3b82f6) : kOffWhite);
+        g.setColour (isActive ? juce::Colour (0xff2563eb) : labelCol);
         g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
         g.drawText (kRatioLbls[i], 848, ratioBtns[i].getY(), 38, ratioBtns[i].getHeight(), juce::Justification::centredRight);
     }
 
     // 10. Columna izquierda: Banco vertical METER funcional (GR / +8 / +4 / OFF) + TRANSFORMER
     static constexpr const char* kMeterLbls[4] = { "GR", "+8", "+4", "OFF" };
-    g.setColour (kOffWhite);
+    g.setColour (labelCol);
     g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
     g.drawText ("METER", 22, kTopBarH + 74, 80, 16, juce::Justification::centred);
 
@@ -714,17 +740,18 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
         }
 
         const bool isOff = (i == 3);
-        g.setColour (isActive ? (isOff ? kMeterRed : juce::Colour (0xff3b82f6)) : kOffWhite);
+        g.setColour (isActive ? (isOff ? kMeterRed : juce::Colour (0xff2563eb)) : labelCol);
         g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
         g.drawText (kMeterLbls[i], 74, meterBtns[i].getY(), 46, meterBtns[i].getHeight(), juce::Justification::centredLeft);
     }
 
     const bool xfmrOn = processor.apvts.getRawParameterValue ("xfmr")->load() > 0.5f;
+    g.setColour (labelCol);
     g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
     g.drawText ("Off", 10,  kTopBarH + 292, 32, 16, juce::Justification::centred);
     g.drawText ("On",  102, kTopBarH + 292, 32, 16, juce::Justification::centred);
     drawChromeToggle (g, 72.0f, (float) kTopBarH + 300.0f, xfmrOn, false);
-    g.setColour (kOffWhite);
+    g.setColour (labelCol);
     g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("TRANSFORMER", 12, kTopBarH + 332, 120, 16, juce::Justification::centred);
 
@@ -735,31 +762,35 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xff8a8e96).withAlpha (0.55f));
     g.fillRect (148.0f, stripeY + 5.0f, 774.0f, 1.5f);
 
-    // 12. Bracket blanco redondeado TIMING (ATTACK + RELEASE grandes 3D)
+    // 12. Bracket blanco/oscuro redondeado TIMING (ATTACK + RELEASE grandes 3D)
     juce::Rectangle<float> timingBox { 940.0f, (float) kTopBarH + 44.0f, 102.0f, 266.0f };
-    g.setColour (kOffWhite.withAlpha (0.82f));
+    g.setColour (labelCol.withAlpha (0.82f));
     g.drawRoundedRectangle (timingBox, 12.0f, 1.5f);
 
-    g.setColour (juce::Colour (0xff18191c));
+    g.setColour (isLightSkin ? juce::Colour (0xffb2b6bd) : juce::Colour (0xff18191c));
     g.fillRect (timingBox.getCentreX() - 34.0f, timingBox.getY() - 8.0f, 68.0f, 16.0f);
-    g.setColour (kOffWhite);
+    g.setColour (labelCol);
     g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
     g.drawText ("TIMING", (int) timingBox.getX(), (int) timingBox.getY() - 16, (int) timingBox.getWidth(), 18, juce::Justification::centred);
 
+    g.setColour (subLabelCol);
     g.setFont (juce::FontOptions (9.5f, juce::Font::plain));
     g.drawText ("Slow", 948,  kTopBarH + 140, 32, 14, juce::Justification::centredLeft);
     g.drawText ("Fast", 1002, kTopBarH + 140, 32, 14, juce::Justification::centredRight);
+    g.setColour (labelCol);
     g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("ATTACK", 942, kTopBarH + 158, 98, 14, juce::Justification::centred);
 
+    g.setColour (subLabelCol);
     g.setFont (juce::FontOptions (9.5f, juce::Font::plain));
     g.drawText ("Slow", 948,  kTopBarH + 266, 32, 14, juce::Justification::centredLeft);
     g.drawText ("Fast", 1002, kTopBarH + 266, 32, 14, juce::Justification::centredRight);
+    g.setColour (labelCol);
     g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("RELEASE", 942, kTopBarH + 284, 98, 14, juce::Justification::centred);
 
     // 13. Firma discreta a la izquierda + Barra LED horizontal de decibelios (dB) en el centro inferior
-    g.setColour (kOffWhite.withAlpha (0.78f));
+    g.setColour (labelCol.withAlpha (0.85f));
     g.setFont (juce::FontOptions (11.5f, juce::Font::plain));
     g.drawText ("By Adid Nunez.", 152, kTopBarH + 324, 130, 16, juce::Justification::centredLeft);
 
@@ -799,7 +830,8 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
 void AN76FaceplateComponent::resized()
 {
     // Slim top bar
-    presetBox.setBounds (20,  6, 200, 22);
+    presetBox.setBounds (20,  6, 188, 22);
+    skinBox.setBounds   (218, 6, 118, 22);
     scaleBox.setBounds  (886, 6, 72,  22);
     bypassBtn.setBounds (968, 6, 78,  22);
 
