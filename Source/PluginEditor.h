@@ -36,8 +36,6 @@ private:
 
     void styleKnob (juce::Slider& s, const juce::String& id, double defVal);
     void updateRadioVisuals();
-    void drawHardwarePushButton (juce::Graphics& g, juce::Rectangle<float> bounds,
-                                 bool isActive, juce::Colour ledColour) const;
 
     AN76BBFETAudioProcessor& processor;
     MagmaLookAndFeel& laf;
