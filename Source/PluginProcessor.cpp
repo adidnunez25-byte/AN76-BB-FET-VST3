@@ -353,10 +353,10 @@ void AN76BBFETAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     const float relSec  = 1.2f * std::pow (0.10f / 1.2f, relNorm);
     const float relCoeff = std::exp (-1.0f / (float) (currentSampleRate * juce::jmax (0.08f, relSec)));
 
-    // Gain-staging limpio y potente estilo CLA-76: INPUT empuja con fuerza (-5.7 a +32.3 dB); OUTPUT ajusta volumen puro
+    // Gain-staging limpio y potente estilo CLA-76: INPUT empuja con fuerza (-5.7 a +32.3 dB); OUTPUT da gran potencia de volumen (-15.7 a +29.3 dB)
     sensSmoothed.setTargetValue (juce::Decibels::decibelsToGain (sensDb));
     driveSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((inputKnob - 1.5f) * 3.8f));
-    outputSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((outputKnob - 5.0f) * 3.0f));
+    outputSmoothed.setTargetValue (juce::Decibels::decibelsToGain ((outputKnob - 3.5f) * 4.5f));
     mixSmoothed.setTargetValue (mixNorm);
     xfmrMixSmoothed.setTargetValue (useXfmr ? 1.0f : 0.0f);
 
