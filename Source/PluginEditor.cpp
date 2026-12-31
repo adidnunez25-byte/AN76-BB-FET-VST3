@@ -260,6 +260,25 @@ void AN76FaceplateComponent::updateMeters()
 
     const float targetDeg = -42.0f + norm * 84.0f;
     currentNeedleDeg += (targetDeg - currentNeedleDeg) * ((targetDeg > currentNeedleDeg) ? 0.30f : 0.14f);
+
+    // Barra LED inferior de decibelios (salida en tiempo real + peak hold suave)
+    const float rawOutDb = (meterMode == 3) ? -60.0f : processor.outputLevelDb.load();
+    ledLevelDb += (rawOutDb - ledLevelDb) * ((rawOutDb > ledLevelDb) ? 0.45f : 0.16f);
+    if (rawOutDb >= ledPeakDb)
+    {
+        ledPeakDb = rawOutDb;
+        ledPeakHoldTicks = 22; // ~0.73 s a 30 Hz
+    }
+    else if (ledPeakHoldTicks > 0)
+    {
+        --ledPeakHoldTicks;
+    }
+    else
+    {
+        ledPeakDb -= 0.7f;
+        if (ledPeakDb < ledLevelDb) ledPeakDb = ledLevelDb;
+    }
+
     repaint();
 }
 
@@ -488,6 +507,67 @@ void AN76FaceplateComponent::drawBlackMeter (juce::Graphics& g, juce::Rectangle<
     }
 }
 
+void AN76FaceplateComponent::drawBottomLedBar (juce::Graphics& g, juce::Rectangle<float> bounds) const
+{
+    // Carcasa hundida oscura para la barra LED de decibelios
+    g.setColour (juce::Colour (0xff07080a));
+    g.fillRoundedRectangle (bounds, 5.0f);
+    g.setColour (juce::Colour (0xff2b2e35));
+    g.drawRoundedRectangle (bounds, 5.0f, 1.0f);
+
+    const int numSegs = 24;
+    const float padX = 8.0f;
+    const float segGap = 3.0f;
+    const float availW = bounds.getWidth() - padX * 2.0f - segGap * (float) (numSegs - 1);
+    const float segW = availW / (float) numSegs;
+    const float segH = bounds.getHeight() - 10.0f;
+    const float segY = bounds.getY() + 5.0f;
+
+    const float minDb = -36.0f;
+    const float maxDb = 0.0f;
+    const float normLvl  = juce::jlimit (0.0f, 1.0f, (ledLevelDb - minDb) / (maxDb - minDb));
+    const float normPeak = juce::jlimit (0.0f, 1.0f, (ledPeakDb  - minDb) / (maxDb - minDb));
+    const int litCount = (ledLevelDb <= minDb + 0.5f) ? 0 : juce::roundToInt (normLvl * (float) numSegs);
+    const int peakIdx  = (ledPeakDb  <= minDb + 0.5f) ? -1 : juce::jlimit (0, numSegs - 1, juce::roundToInt (normPeak * (float) (numSegs - 1)));
+
+    for (int i = 0; i < numSegs; ++i)
+    {
+        const float sx = bounds.getX() + padX + (float) i * (segW + segGap);
+        juce::Rectangle<float> seg (sx, segY, segW, segH);
+
+        const juce::Colour onCol = (i >= 20) ? juce::Colour (0xffef4444)  // Rojo (-3 a 0 dB)
+                                 : (i >= 14) ? juce::Colour (0xfff59e0b)  // Ambar (-12 a -3 dB)
+                                             : juce::Colour (0xff22c55e); // Verde (-36 a -12 dB)
+
+        const bool isLit = (i < litCount) || (i == peakIdx);
+        if (isLit)
+        {
+            g.setColour (onCol.withAlpha (0.28f));
+            g.fillRoundedRectangle (seg.expanded (1.5f, 1.8f), 2.5f);
+            g.setColour (onCol);
+            g.fillRoundedRectangle (seg, 1.5f);
+            g.setColour (juce::Colours::white.withAlpha (0.30f));
+            g.fillRect (seg.withHeight (seg.getHeight() * 0.30f));
+        }
+        else
+        {
+            g.setColour (onCol.withAlpha (0.14f));
+            g.fillRoundedRectangle (seg, 1.5f);
+        }
+    }
+
+    // Escala de decibelios debajo de la barra LED
+    static constexpr const char* kDbLbls[] = { "-36", "-24", "-12", "-6", "-3", "0 dB" };
+    static constexpr float kDbPos[]        = { 0.0f, 0.333f, 0.667f, 0.833f, 0.917f, 1.0f };
+    g.setColour (kOffWhite.withAlpha (0.72f));
+    g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+    for (int i = 0; i < 6; ++i)
+    {
+        const float lx = bounds.getX() + padX + kDbPos[i] * (bounds.getWidth() - padX * 2.0f);
+        g.drawText (kDbLbls[i], (int) lx - 18, (int) bounds.getBottom() + 2, 36, 12, juce::Justification::centred);
+    }
+}
+
 void AN76FaceplateComponent::drawBadge (juce::Graphics& g, juce::Rectangle<float> bounds) const
 {
     if (badgeImage.isValid())
@@ -678,10 +758,12 @@ void AN76FaceplateComponent::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     g.drawText ("RELEASE", 942, kTopBarH + 284, 98, 14, juce::Justification::centred);
 
-    // 13. Firma discreta a la izquierda bajo la franja roja (balance simetrico)
+    // 13. Firma discreta a la izquierda + Barra LED horizontal de decibelios (dB) en el centro inferior
     g.setColour (kOffWhite.withAlpha (0.78f));
     g.setFont (juce::FontOptions (11.5f, juce::Font::plain));
-    g.drawText ("By Adid Nunez.", 152, kTopBarH + 324, 180, 16, juce::Justification::centredLeft);
+    g.drawText ("By Adid Nunez.", 152, kTopBarH + 324, 130, 16, juce::Justification::centredLeft);
+
+    drawBottomLedBar (g, { 294.0f, (float) kTopBarH + 314.0f, 332.0f, 26.0f });
 
     // 14. Titulo CLA 1176 GRANDE en acabado PLATEADO CROMADO 3D
     const juce::Rectangle<int> titleRect (584, kTopBarH + 300, 336, 56);
